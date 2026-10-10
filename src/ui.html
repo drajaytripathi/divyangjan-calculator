@@ -344,16 +344,36 @@
         4.9 miscellaneous conditions. Everything entered is combined highest-first with the combining
         formula a + b &minus; (a&times;b/100).
       </p>
-      <label for="sp-base">Base spine PPI (%, from the 3.3.x / 4.1&ndash;4.3 assessment &mdash; optional)</label>
-      <input type="number" id="sp-base" min="0" max="100" step="0.1" value="">
-      <label for="sp-misc">4.9 Miscellaneous spine condition</label>
-      <select id="sp-misc"></select>
-      <label for="sp-cp-method">4.5 Cardiorespiratory method (severe scoliosis)</label>
-      <select id="sp-cp-method">
-        <option value="none">Not assessed</option>
+      <label for="sp-situ">What are you assessing? (pick one &mdash; only the relevant fields appear)</label>
+      <select id="sp-situ">
+        <option value="combined">&mdash; Full combined assessment (base + add-ons) &mdash;</option>
+        <option value="cervical">Traumatic cervical spine injury / disc lesion (3.3.1&ndash;3.3.2)</option>
+        <option value="thoracolumbar">Traumatic thoracic / thoracolumbar spine injury (3.3.3)</option>
+        <option value="lumbar">Traumatic lumbar / lumbosacral spine injury (3.3.4&ndash;3.3.5)</option>
+        <option value="scoliosis">Deformity &mdash; scoliosis / kyphoscoliosis, Cobb angle (4.3)</option>
+        <option value="kyphosis">Deformity &mdash; kyphosis (4.7)</option>
+        <option value="torso">Torso imbalance only (4.6)</option>
+        <option value="cardioresp">Cardiorespiratory add-on, severe scoliosis (4.5)</option>
+        <option value="misc">Miscellaneous spine condition (4.9)</option>
       </select>
-      <label for="sp-cp-grade">4.5 Grade for the selected method</label>
-      <select id="sp-cp-grade"></select>
+
+      <div id="sp-block-base">
+        <label for="sp-base">Base spine PPI (%, from the 3.3.x / 4.1&ndash;4.3 assessment &mdash; optional)</label>
+        <input type="number" id="sp-base" min="0" max="100" step="0.1" value="">
+      </div>
+      <div id="sp-block-misc">
+        <label for="sp-misc">4.9 Miscellaneous spine condition</label>
+        <select id="sp-misc"></select>
+      </div>
+      <div id="sp-block-cardioresp">
+        <label for="sp-cp-method">4.5 Cardiorespiratory method (severe scoliosis)</label>
+        <select id="sp-cp-method">
+          <option value="none">Not assessed</option>
+        </select>
+        <label for="sp-cp-grade">4.5 Grade for the selected method</label>
+        <select id="sp-cp-grade"></select>
+      </div>
+      <div id="sp-block-torso">
       <p class="meta"><strong>4.6 Torso imbalance</strong></p>
       <p class="meta">
         Plumb line from C7 spine to the gluteal crease, plus head tilt over C7. Associated problems
@@ -381,6 +401,16 @@
         Each joint's mean MRC loss &times; 0.30 (2.1.3(d)/(e)) is summed across joints and written into
         the neurological-deficit box, then combined with the torso subtotal (4.6(d), p465).
       </p>
+      </div>
+      <div id="sp-block-dx">
+        <p class="meta" id="sp-dx-note"></p>
+        <label for="sp-dx-option">Notified category &mdash; pick one</label>
+        <select id="sp-dx-option"></select>
+        <div id="sp-dx-exact-wrap">
+          <label for="sp-dx-exact">Exact % within the notified range (required for this category)</label>
+          <input type="number" id="sp-dx-exact" min="0" max="100" step="0.1" value="">
+        </div>
+      </div>
     </section>
 
     <!-- ============ CRANIAL NERVES (25.6, p501-502) ============ -->
@@ -989,6 +1019,61 @@
       fillSelect('sp-t-cos', t.torso.cosmetic, '-- not entered --');
     }
     renderSpineGrades();
+    renderSpineSituation();
+  }
+
+  /* Progressive disclosure for the Spine tab: the "What are you assessing?"
+     picker reveals only the block that matches the chosen situation. The
+     traumatic/deformity situations map to the SAME diagnosis entries that the
+     Diagnosis tab auto-scores (rules.diagnosis_tables.items), so the engine
+     path and the rules JSON are unchanged - only the presentation is local
+     to this tab. Nothing is invented; every figure still comes from RULES. */
+  var SPINE_SITU_DX = {
+    cervical: 'spine_cervical',
+    thoracolumbar: 'spine_thoracolumbar',
+    lumbar: 'spine_lumbar',
+    scoliosis: 'scoliosis',
+    kyphosis: 'kyphosis'
+  };
+
+  function spineSituation() { return val('sp-situ') || 'combined'; }
+
+  function showSpineBlocks(situ) {
+    var dxId = SPINE_SITU_DX[situ];
+    function set(id, on) { var b = $(id); if (b) b.classList.toggle('hidden', !on); }
+    set('sp-block-dx', !!dxId);
+    set('sp-block-base', situ === 'combined');
+    set('sp-block-misc', situ === 'misc' || situ === 'combined');
+    set('sp-block-cardioresp', situ === 'cardioresp' || situ === 'combined');
+    set('sp-block-torso', situ === 'torso' || situ === 'combined');
+  }
+
+  /* For the traumatic/deformity situations, render the notified category list
+     from the matching diagnosis entry (identical data the Diagnosis tab uses). */
+  function renderSpineDxOptions() {
+    var situ = spineSituation();
+    var dxId = SPINE_SITU_DX[situ];
+    var sel = $('sp-dx-option');
+    var note = $('sp-dx-note');
+    var exactWrap = $('sp-dx-exact-wrap');
+    if (!dxId || !sel) return;
+    var def = (diagnosisTables().items || {})[dxId];
+    if (!def) { sel.innerHTML = '<option value="">-- pick --</option>'; return; }
+    if (note) note.innerHTML = '<strong>' + def.label + '</strong> &middot; clause ' + def.citation +
+      (def.page ? ', gazette p' + def.page : '') + '<br>' + (def.prompt || '');
+    sel.innerHTML = '<option value="">-- choose --</option>' +
+      (def.options || []).map(function (o) {
+        var rng = o.percent_range ? ' (' + o.percent_range + '%)' : (o.percent ? ' (' + o.percent + '%)' : '');
+        return '<option value="' + o.value + '">' + o.label + rng + '</option>';
+      }).join('');
+    var needsExact = (def.options || []).some(function (o) { return !!o.percent_range; });
+    if (exactWrap) exactWrap.classList.toggle('hidden', !needsExact);
+  }
+
+  function renderSpineSituation() {
+    var situ = spineSituation();
+    showSpineBlocks(situ);
+    if (SPINE_SITU_DX[situ]) renderSpineDxOptions();
   }
 
   /* ---------------- per-module computation ----------------
@@ -1018,9 +1103,20 @@
         });
 
       case 'spine':
+        // Traumatic/deformity spine situations reuse the Diagnosis-tab engine
+        // path on the SAME rules entries (single source of truth); only the
+        // presentation differs. base/misc/cardio/torso use computeSpine.
+        var situDx = SPINE_SITU_DX[spineSituation()];
+        if (situDx) {
+          var dxInput = { diagnosis: situDx, option: val('sp-dx-option') };
+          if (val('sp-dx-exact') !== '' && $('sp-dx-exact') && !$('sp-dx-exact-wrap').classList.contains('hidden')) {
+            dxInput.exact = num('sp-dx-exact');
+          }
+          return E.computeDiagnosis(dxInput, { tables: RULES.diagnosis_tables });
+        }
         return E.computeSpine({
           base_percent: val('sp-base') === '' ? null : num('sp-base'),
-          misc_option: val('sp-misc'),
+          misc_option: val('sp-misc') === '' ? null : val('sp-misc'),
           cp_method: val('sp-cp-method'),
           cp_grade: val('sp-cp-grade'),
           torso: {
@@ -1193,6 +1289,9 @@
 
     var spMethod = $('sp-cp-method');
     if (spMethod) spMethod.addEventListener('change', function () { renderSpineGrades(); recompute(); });
+
+    var spSitu = $('sp-situ');
+    if (spSitu) spSitu.addEventListener('change', function () { renderSpineSituation(); recompute(); });
   }
 
   /* ---------------- case save / load (works from file://) ---------------- */
@@ -1249,7 +1348,13 @@
     if ((data.module || '') === 'spine') {
       renderSpine();
       ['sp-base', 'sp-misc', 'sp-t-dev', 'sp-t-head', 'sp-t-pain', 'sp-t-cos',
-        'sp-t-leg', 'sp-neuro', 'sp-neuro-mrc', 'sp-cp-method'].forEach(function (id) {
+        'sp-t-leg', 'sp-neuro', 'sp-neuro-mrc', 'sp-cp-method', 'sp-situ'].forEach(function (id) {
+        if (fields[id] !== undefined && $(id)) $(id).value = fields[id];
+      });
+      // Re-render the situation-specific block (incl. traumatic/deformity
+      // options) from the restored sp-situ before restoring its sub-values.
+      renderSpineSituation();
+      ['sp-dx-option', 'sp-dx-exact'].forEach(function (id) {
         if (fields[id] !== undefined && $(id)) $(id).value = fields[id];
       });
       renderSpineGrades();

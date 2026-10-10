@@ -668,6 +668,85 @@ test('the multiple-disability tab hides its own push button (no self feed)', fun
 });
 
 /* ------------------------------------------------------------------ *
+ * 8b. Spine tab progressive disclosure (v0.7)
+ * ------------------------------------------------------------------ */
+group('Spine tab progressive disclosure');
+
+function shown(id) { var n = el(id); return n && !n.classList.contains('hidden'); }
+
+test('the spine picker is present and defaults to the full combined view', function () {
+  openTab('spine');
+  ok(el('sp-situ'), 'situation selector present');
+  eq(el('sp-situ').value, 'combined', 'defaults to combined');
+  ok(shown('sp-block-base'), 'base block shown in combined');
+  ok(shown('sp-block-misc'), '4.9 block shown in combined');
+  ok(shown('sp-block-cardioresp'), '4.5 block shown in combined');
+  ok(shown('sp-block-torso'), '4.6 block shown in combined');
+  ok(!shown('sp-block-dx'), 'traumatic/deformity block hidden in combined');
+});
+
+test('picking torso-imbalance shows only the 4.6 block', function () {
+  openTab('spine');
+  pick('sp-situ', 'torso');
+  ok(shown('sp-block-torso'), 'torso block shown');
+  ok(!shown('sp-block-base'), 'base block hidden');
+  ok(!shown('sp-block-misc'), '4.9 block hidden');
+  ok(!shown('sp-block-cardioresp'), '4.5 block hidden');
+  ok(!shown('sp-block-dx'), 'dx block hidden');
+});
+
+test('picking miscellaneous shows only the 4.9 block', function () {
+  openTab('spine');
+  pick('sp-situ', 'misc');
+  ok(shown('sp-block-misc'), '4.9 block shown');
+  ok(!shown('sp-block-base') && !shown('sp-block-torso') && !shown('sp-block-cardioresp'), 'others hidden');
+});
+
+test('picking cardiorespiratory shows only the 4.5 block', function () {
+  openTab('spine');
+  pick('sp-situ', 'cardioresp');
+  ok(shown('sp-block-cardioresp'), '4.5 block shown');
+  ok(!shown('sp-block-base') && !shown('sp-block-misc') && !shown('sp-block-torso'), 'others hidden');
+});
+
+test('a traumatic situation reuses the diagnosis engine path (cervical -> 25%)', function () {
+  openTab('spine');
+  pick('sp-situ', 'cervical');
+  ok(shown('sp-block-dx'), 'traumatic/deformity block shown');
+  ok(!shown('sp-block-base'), 'base block hidden for a traumatic situation');
+  ok(text('sp-dx-note').indexOf('Cervical spine injury') !== -1, 'cervical entry label shown');
+  pick('sp-dx-option', 'c_post_unstable');
+  eq(resultPercent(), '25%', 'whiplash/unstable = 25 per 3.3.1');
+});
+
+test('a deformity situation requires an exact % within the range (scoliosis)', function () {
+  openTab('spine');
+  pick('sp-situ', 'scoliosis');
+  ok(shown('sp-dx-exact-wrap'), 'exact-% box shown for a range-based deformity');
+  pick('sp-dx-option', 's_group5');
+  setInput('sp-dx-exact', '35');
+  eq(resultPercent(), '35%', 'Cobb 76-100 band, clinician value 35 per 4.3');
+});
+
+test('a fixed-percent deformity needs no exact box (kyphosis -> 40%)', function () {
+  openTab('spine');
+  pick('sp-situ', 'kyphosis');
+  ok(!shown('sp-dx-exact-wrap'), 'no exact-% box when the table gives a fixed %');
+  pick('sp-dx-option', 'k_71_80');
+  eq(resultPercent(), '40%', 'kyphosis 71-80 = 40 per 4.7');
+});
+
+test('lumbar and thoracolumbar situations score from their own notified tables', function () {
+  openTab('spine');
+  pick('sp-situ', 'lumbar');
+  pick('sp-dx-option', 'l_instability');
+  eq(resultPercent(), '30%', 'lumbar instability = 30 per 3.3.5');
+  pick('sp-situ', 'thoracolumbar');
+  pick('sp-dx-option', 't_instability');
+  eq(resultPercent(), '30%', 'thoracolumbar instability = 30 per 3.3.3');
+});
+
+/* ------------------------------------------------------------------ *
  * 8. Referral tab: psychological vs psychiatric + speech + certificate
  * ------------------------------------------------------------------ */
 group('Referral tab');
