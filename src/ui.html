@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Divyangjan Disability Percentage Calculator</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #14181f; --muted: #5b6472;
+    --line: #d9dee6; --accent: #1b4f9c; --accent-ink: #ffffff;
+    --ok: #14663c; --warn: #8a5300; --warn-bg: #fff6e5; --err: #a01b1b;
+    --radius: 10px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151b; --panel: #1a2029; --ink: #e8edf4; --muted: #9aa6b6;
+      --line: #2c3541; --accent: #6ea8fe; --accent-ink: #0b1220;
+      --ok: #6ee7a8; --warn: #ffcc7a; --warn-bg: #2b2313; --err: #ff9b9b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 15px; line-height: 1.5;
+  }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 18px 16px 60px; }
+  header.app { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 1.2rem; margin: 0; }
+  .meta { color: var(--muted); font-size: .82rem; }
+  .note {
+    background: var(--warn-bg); border: 1px solid var(--line); border-left: 4px solid var(--warn);
+    border-radius: var(--radius); padding: 10px 12px; margin: 14px 0; font-size: .86rem;
+  }
+  .note strong { color: var(--warn); }
+  .grid { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .card h2 { font-size: .95rem; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  label { display: block; font-size: .84rem; color: var(--muted); margin: 10px 0 3px; }
+  input[type=number], input[type=text], select {
+    width: 100%; padding: 8px 9px; border: 1px solid var(--line);
+    border-radius: 7px; background: var(--bg); color: var(--ink); font: inherit;
+  }
+  input[type=number]:focus, select:focus, input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1 1 0; min-width: 0; }
+  .chk { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: .86rem; color: var(--ink); }
+  .chk input { width: auto; }
+  button {
+    font: inherit; padding: 9px 14px; border-radius: 7px; border: 1px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink); cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--accent); }
+  button.tiny { padding: 4px 9px; font-size: .8rem; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; }
+  .tabs button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .tabs button[aria-selected=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .result { font-size: 2.6rem; font-weight: 700; color: var(--ok); line-height: 1.1; }
+  .result small { font-size: .9rem; font-weight: 400; color: var(--muted); display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .78rem; }
+  .cit { color: var(--muted); white-space: nowrap; }
+  /* Referral tables: fixed layout + wrapping so wide 3-column tables never need
+     horizontal scrolling or spill over the adjacent result card on a tablet. */
+  #ref-experts table, #ref-cert table, #ref-body table { table-layout: fixed; }
+  #ref-experts td, #ref-cert td, #ref-body td,
+  #ref-experts th, #ref-cert th, #ref-body th { overflow-wrap: anywhere; word-break: break-word; }
+  #ref-experts .cit, #ref-cert .cit, #ref-body .cit { white-space: normal; }
+  /* Refer-first alert on the diagnosis tab: same panel background as the rest
+     of the app so it stays readable, with the message in red and a red accent
+     border (the earlier flashing dark-red box was hard to read). */
+  .ref-alert {
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--err);
+    border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; font-size: .86rem;
+    color: var(--err);
+  }
+  .ref-alert strong { color: var(--err); }
+  .ref-alert a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  /* Conditional referral: amber-accent note (only under stated symptoms). */
+  .ref-conditional {
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--warn);
+    border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; font-size: .86rem;
+  }
+  .ref-conditional strong { color: var(--warn); }
+  .ref-conditional a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  /* No referral required: calm green-accent reassurance line. */
+  .ref-none {
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok);
+    border-radius: var(--radius); padding: 10px 12px; margin: 10px 0; font-size: .86rem;
+  }
+  .ref-none strong { color: var(--ok); }
+  /* The referral decision table rendered inside a referral box. Body text is the
+     normal fg colour (NOT red/amber) so the routing rows stay readable; only the
+     column headers echo the box accent. */
+  .routing { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: .8rem; color: var(--fg); }
+  .routing th, .routing td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; }
+  .routing th { background: var(--panel); font-weight: 600; }
+  .routing td strong { color: var(--fg); }
+  .routing .cit { white-space: nowrap; }
+  .ref-alert .routing th { color: var(--err); }
+  .ref-conditional .routing th { color: var(--warn); }
+  .ref-none .routing th { color: var(--ok); }
+  ul.warn { margin: 8px 0 0; padding-left: 18px; font-size: .82rem; color: var(--warn); }
+  .hidden { display: none !important; }
+  .md-row { display: grid; grid-template-columns: 1.6fr .8fr .8fr auto; gap: 6px; align-items: end; margin-bottom: 6px; }
+  .md-row label { margin: 0; }
+  footer.app { color: var(--muted); font-size: .78rem; margin-top: 22px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .version-badge { font-size: 1.4rem; font-weight: 700; color: var(--ok); margin: 4px 0 10px; }
+  .version-badge strong { font-variant-numeric: tabular-nums; }
+  #about-meta table { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="app">
+  <div>
+    <h1>Divyangjan Disability Percentage Calculator</h1>
+    <div class="meta">
+      S.O. 1338(E) dated 12 March 2024 &middot; Ministry of Social Justice &amp; Empowerment (DEPwD)<br>
+      Guidelines under Section 56, Rights of Persons with Disabilities Act, 2016 &middot; Computing offline
+    </div>
+  </div>
+  <div class="meta">
+    <button class="ghost tiny" id="btn-save" type="button">Save case</button>
+    <button class="ghost tiny" id="btn-load" type="button">Load case</button>
+    <input type="file" id="file-load" accept="application/json" class="hidden">
+  </div>
+</header>
+
+<div class="note">
+  <strong>Computational aid, not a certificate.</strong>
+  A certificate of disability can be issued only by an authority designated under Section 57 of the RPwD Act, 2016.
+  This tool reproduces the notified arithmetic and shows its working so you can check a figure before it goes on a file.
+  <span id="scope-note"></span>
+</div>
+
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" aria-selected="false" data-panel="diagnosis">Diagnosis</button>
+  <button role="tab" aria-selected="true" data-panel="multiple">Multiple disability</button>
+  <button role="tab" aria-selected="false" data-panel="upper">Upper extremity</button>
+  <button role="tab" aria-selected="false" data-panel="lower">Lower extremity</button>
+  <button role="tab" aria-selected="false" data-panel="spine">Spine</button>
+  <button role="tab" aria-selected="false" data-panel="cranial">Cranial nerves</button>
+  <button role="tab" aria-selected="false" data-panel="referral">Referral</button>
+  <button role="tab" aria-selected="false" data-panel="about">About</button>
+</div>
+
+<div class="grid">
+  <div>
+    <!-- ====== DIAGNOSIS-LED (25.4.x p499-501; CP p477-479; SCI p474; lymphoedema p470; spine p461-466; blood p502-520; dwarfism p480-481; leprosy p479-480; acid attack p475-477; speech & language p486-488; limb function & sensory deficit p472-473) ====== -->
+    <section class="card hidden" id="panel-diagnosis">
+      <h2>Diagnosis-led assessment &mdash; neuro, spine, spinal cord, lymphoedema, blood, dwarfism, leprosy, acid attack, speech &amp; language, limb function &amp; sensory deficit</h2>
+      <p class="meta">
+        Choose a condition from the drop-down list (or type a diagnosis / synonym). The tool asks
+        for severity in the exact format the notification
+        specifies (clauses 25.4.1-25.4.9; cerebral palsy 15.x; spinal cord injury 13.3;
+        lymphoedema 8.2; spine 3.3-4.8; blood disorders 26-28; short stature/dwarfism 17.3;
+        leprosy cured 16.5-16.7; acid attack 14.8-14.9; speech &amp; language 20.3-20.4;
+        limb function 12.1 &amp; sensory deficit 12.2) and
+        applies the notified percentage with its citation.
+        Conditions the notification does not reduce to a table (mental illness / dementia on the
+        IDEAS scale, multiple sclerosis, childhood cognition, muscular dystrophy, specific learning
+        disability, tremors and other chronic neurological conditions) are flagged for manual entry,
+        never guessed.
+      </p>
+      <label for="dx-select">Diagnosis &mdash; pick from the list</label>
+      <select id="dx-select">
+        <option value="">-- choose a condition --</option>
+      </select>
+      <label for="dx-search">Or type a diagnosis / synonym</label>
+      <input type="text" id="dx-search" placeholder="e.g. stroke, cerebral palsy, scoliosis, sickle cell" autocomplete="off">
+      <div id="dx-body"></div>
+    </section>
+
+    <!-- ============ MULTIPLE DISABILITY (30.1-30.3, p520-522) ============ -->
+    <section class="card" id="panel-multiple">
+      <h2>Multiple disability &mdash; clause 30.2</h2>
+      <p class="meta"><strong>Combining formula as per clause 30.2 (gazette p521): x = a + b &minus; (a&times;b/100),</strong>
+        where a is the higher score and b the lower; applied highest-first until every individual disability
+        is included, and capped at 100%.</p>
+      <p class="meta">
+        Each disability is scored under its own guidelines first. Only individual scores
+        <strong>&ge;&nbsp;25%</strong> enter the composite; a score given as a range uses its midpoint (moderate
+        40&ndash;70% &rarr; 55%; severe 71&ndash;99% &rarr; 85%); the highest two are combined first and the result
+        is fed forward into the next. Fill the <em>Clause / page</em> box against each disability so the final
+        certificate carries the original clause and page next to the diagnosis.
+      </p>
+      <div id="md-rows"></div>
+      <div class="row">
+        <button class="ghost tiny" id="md-add" type="button">Add disability</button>
+        <button class="ghost tiny" id="md-example" type="button">Load gazette Example 2</button>
+      </div>
+      <p class="meta">
+        Enter a <em>percent</em>, or a range (both boxes) where the guidelines give a band.
+        Calculations follow 30.2 and are capped at 100%.
+        The standing multiple-disability board assessment is still required.
+      </p>
+    </section>
+
+    <!-- ============ UPPER EXTREMITY (1.1-1.3.6, p456-459) ============ -->
+    <section class="card hidden" id="panel-upper">
+      <h2>Upper extremity PPI &mdash; clause 1.1&ndash;1.3.6</h2>
+      <p class="meta">
+        Arm component is assigned 90% and hand component 90%; the two are brought together with the
+        combining formula. The hand component is a plain <em>sum</em> of prehension (30%), sensation (30%)
+        and strength (30%).
+      </p>
+      <label>Arm component &mdash; loss in % of the assigned 90%</label>
+      <div class="row">
+        <div><label for="up-rom">Range of motion</label><input type="number" id="up-rom" min="0" max="90" step="0.1" value="0"></div>
+        <div><label for="up-strength">Muscle strength</label><input type="number" id="up-strength" min="0" max="90" step="0.1" value="0"></div>
+        <div><label for="up-coord">Coordinated activities</label><input type="number" id="up-coord" min="0" max="90" step="0.1" value="0"></div>
+      </div>
+      <p class="meta">
+        ROM weightage: shoulder 20, elbow 20, wrist 10, hands 40. Muscle strength: mean MRC loss around a
+        joint &times; 0.30. Coordinated activities: 10 activities &times; 9%.
+      </p>
+      <label>Hand component</label>
+      <div class="row">
+        <div><label for="up-prehension">Prehension (max 30)</label><input type="number" id="up-prehension" min="0" max="30" step="0.1" value="0"></div>
+        <div><label for="up-sensation">Sensation (max 30)</label><input type="number" id="up-sensation" min="0" max="30" step="0.1" value="0"></div>
+        <div><label for="up-hstrength">Strength (max 30)</label><input type="number" id="up-hstrength" min="0" max="30" step="0.1" value="0"></div>
+      </div>
+      <label>MRC grades around a joint (comma separated, 0&ndash;5) &mdash; optional helper</label>
+      <div class="row">
+        <div><input type="text" id="up-mrc" placeholder="e.g. 3, 5"></div>
+        <div style="flex:0 0 auto"><button class="ghost tiny" id="up-mrc-apply" type="button">Apply to strength</button></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="up-dominant"><label for="up-dominant" style="margin:0">Dominant (mostly right) extremity, acquired (+10%)</label></div>
+      <label for="up-shorten">Shortening in inches (first inch adds nothing, then +2% per inch)</label>
+      <input type="number" id="up-shorten" min="0" max="20" step="0.5" value="0">
+      <div class="row">
+        <div>
+          <label for="up-deformity">Deformity</label>
+          <select id="up-deformity">
+            <option value="none">None</option>
+            <option value="functional">In functional position (3%)</option>
+            <option value="non_functional">In non-functional position (6%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="up-pain">Pain</label>
+          <select id="up-pain">
+            <option value="none">None</option>
+            <option value="mild">Mild (3%)</option>
+            <option value="moderate">Moderate (6%)</option>
+            <option value="severe">Severe (9%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="up-sens">Loss of sensation</label>
+          <select id="up-sens">
+            <option value="none">None</option>
+            <option value="partial">Partial (6%)</option>
+            <option value="complete">Complete (9%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="up-compl">Complications</label>
+          <select id="up-compl">
+            <option value="none">None</option>
+            <option value="superficial">Superficial (3%)</option>
+            <option value="deep">Deep (6%)</option>
+          </select>
+        </div>
+      </div>
+      <p class="meta">Deformity, pain, sensation and complications together are capped at 10% (p459).</p>
+    </section>
+
+    <!-- ============ LOWER EXTREMITY (2.1-2.3, p459-461) ============ -->
+    <section class="card hidden" id="panel-lower">
+      <h2>Lower extremity PPI &mdash; clause 2.1&ndash;2.3</h2>
+      <p class="meta">
+        Mobility component (90%) = combining formula on ROM loss and muscle strength loss.
+        Stability component (90%) is tested clinically by Form B, ten activities &times; 9%.
+        Mobility and stability are then brought together with the combining formula.
+      </p>
+      <div class="row">
+        <div><label for="lo-rom">ROM loss (%)</label><input type="number" id="lo-rom" min="0" max="90" step="0.1" value="0"></div>
+        <div><label for="lo-strength">Muscle strength loss (%)</label><input type="number" id="lo-strength" min="0" max="90" step="0.1" value="0"></div>
+        <div><label for="lo-stability">Stability (%)</label><input type="number" id="lo-stability" min="0" max="90" step="0.1" value="0"></div>
+      </div>
+      <label>MRC grades around a joint (comma separated) &mdash; optional helper</label>
+      <div class="row">
+        <div><input type="text" id="lo-mrc" placeholder="e.g. 2, 4"></div>
+        <div style="flex:0 0 auto"><button class="ghost tiny" id="lo-mrc-apply" type="button">Apply to strength</button></div>
+      </div>
+      <label for="lo-shorten">True shortening in half-inches (first half inch adds nothing, then +4% each)</label>
+      <input type="number" id="lo-shorten" min="0" max="20" step="1" value="0">
+      <div class="row">
+        <div>
+          <label for="lo-deformity">Deformity</label>
+          <select id="lo-deformity">
+            <option value="none">None</option>
+            <option value="functional">In functional position (3%)</option>
+            <option value="non_functional">In non-functional position (6%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="lo-pain">Pain</label>
+          <select id="lo-pain">
+            <option value="none">None</option>
+            <option value="mild">Mild (3%)</option>
+            <option value="moderate">Moderate (6%)</option>
+            <option value="severe">Severe (9%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="lo-sens">Loss of sensation</label>
+          <select id="lo-sens">
+            <option value="none">None</option>
+            <option value="partial">Partial (6%)</option>
+            <option value="complete">Complete (9%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="lo-compl">Complications</label>
+          <select id="lo-compl">
+            <option value="none">None</option>
+            <option value="superficial">Superficial (3%)</option>
+            <option value="deep">Deep (6%)</option>
+          </select>
+        </div>
+      </div>
+      <p class="meta">Extra points for deformity, pain, sensation and complications are capped at 10%, excluding shortening (p460 2.3).</p>
+    </section>
+
+    <!-- ============ SPINE (Section B: base 3.3/4.3, 4.5, 4.6, 4.9, p461-465) ============ -->
+    <section class="card hidden" id="panel-spine">
+      <h2>Spine PPI &mdash; base, clauses 4.5, 4.6 &amp; 4.9</h2>
+      <p class="meta">
+        Enter the axial spine figure from clauses 3.3.1&ndash;3.3.5 / 4.1&ndash;4.3, then the add-ons the
+        gazette evaluates "in addition": 4.6 torso imbalance, 4.5 cardiorespiratory (severe scoliosis) and
+        4.9 miscellaneous conditions. Everything entered is combined highest-first with the combining
+        formula a + b &minus; (a&times;b/100).
+      </p>
+      <label for="sp-base">Base spine PPI (%, from the 3.3.x / 4.1&ndash;4.3 assessment &mdash; optional)</label>
+      <input type="number" id="sp-base" min="0" max="100" step="0.1" value="">
+      <label for="sp-misc">4.9 Miscellaneous spine condition</label>
+      <select id="sp-misc"></select>
+      <label for="sp-cp-method">4.5 Cardiorespiratory method (severe scoliosis)</label>
+      <select id="sp-cp-method">
+        <option value="none">Not assessed</option>
+      </select>
+      <label for="sp-cp-grade">4.5 Grade for the selected method</label>
+      <select id="sp-cp-grade"></select>
+      <p class="meta"><strong>4.6 Torso imbalance</strong></p>
+      <p class="meta">
+        Plumb line from C7 spine to the gluteal crease, plus head tilt over C7. Associated problems
+        (a)&ndash;(c) are added directly; (d) the neurological deficit below is added using the
+        combining formula. The trunk total is capped at 100%.
+      </p>
+      <div class="row">
+        <div><label for="sp-t-dev">Deviation of plumb line</label><select id="sp-t-dev"></select></div>
+        <div><label for="sp-t-head">Head tilt over C7</label><select id="sp-t-head"></select></div>
+      </div>
+      <div class="row">
+        <div><label for="sp-t-pain">(a) Pain (ADL limitation)</label><select id="sp-t-pain"></select></div>
+        <div><label for="sp-t-cos">(b) Cosmetic appearance</label><select id="sp-t-cos"></select></div>
+      </div>
+      <label for="sp-t-leg">(c) Leg length discrepancy (half-inches; first half inch adds nothing, then +4% each)</label>
+      <input type="number" id="sp-t-leg" min="0" max="20" step="1" value="0">
+      <label for="sp-neuro">(d) Neurological deficit &mdash; established-method value (%)</label>
+      <input type="number" id="sp-neuro" min="0" max="100" step="0.1" value="">
+      <label>Per-joint MRC helper &mdash; grades in one joint, joints separated by ";" (e.g. "3,4; 5")</label>
+      <div class="row">
+        <div><input type="text" id="sp-neuro-mrc" placeholder="e.g. 3,4; 5"></div>
+        <div style="flex:0 0 auto"><button class="ghost tiny" id="sp-neuro-apply" type="button">Compute limb deficit</button></div>
+      </div>
+      <p class="meta">
+        Each joint's mean MRC loss &times; 0.30 (2.1.3(d)/(e)) is summed across joints and written into
+        the neurological-deficit box, then combined with the torso subtotal (4.6(d), p465).
+      </p>
+    </section>
+
+    <!-- ============ CRANIAL NERVES (25.6, p501-502) ============ -->
+    <section class="card hidden" id="panel-cranial">
+      <h2>Cranial nerve impairment &mdash; clause 25.6</h2>
+      <p class="meta">
+        Chronic neurological conditions: an isolated motor cranial nerve is rated 20% for each nerve and an
+        isolated sensory cranial nerve 10% for each nerve. The result feeds into the composite for the
+        chronic neurological condition using the combining formula.
+      </p>
+      <div class="row">
+        <div><label for="cn-motor">Isolated motor cranial nerves (count)</label><input type="number" id="cn-motor" min="0" max="12" step="1" value="0"></div>
+        <div><label for="cn-sensory">Isolated sensory cranial nerves (count)</label><input type="number" id="cn-sensory" min="0" max="12" step="1" value="0"></div>
+      </div>
+    </section>
+
+    <!-- ============ REFERRAL: psychological vs psychiatric + speech + duration ============ -->
+    <section class="card hidden" id="panel-referral">
+      <h2>Referral &mdash; who sends to whom, what is expected, which clause</h2>
+      <p class="meta">
+        Psychological assessment (psychometrics, by a <strong>psychologist</strong>) and
+        psychiatric evaluation (medical diagnosis, by a <strong>psychiatrist</strong>) are
+        <strong>different exercises done by different experts</strong>; the notification names
+        both separately. Below: the division of labour first, then the triggers that print
+        referral slips, then the certificate-content rules.
+      </p>
+      <div id="ref-experts"></div>
+      <label for="ref-select">Choose the condition to get its referral slip</label>
+      <select id="ref-select"></select>
+      <div id="ref-body"></div>
+      <h2 style="margin-top:14px">Certificate content rules</h2>
+      <div id="ref-cert"></div>
+    </section>
+
+    <!-- ============ ABOUT: version + provenance ============ -->
+    <section class="card hidden" id="panel-about">
+      <h2>About this build</h2>
+      <p class="version-badge">Version <strong id="about-version"></strong></p>
+      <div id="about-meta"></div>
+      <p class="meta">
+        <strong>Computational aid, not a certificate.</strong>
+        A certificate of disability can be issued only by an authority designated under Section 57
+        of the RPwD Act, 2016. This tool reproduces the notified arithmetic and shows its working so
+        a figure can be checked before it goes on a file. It computes no date or duration verdicts:
+        the minimum-duration / minimum-age entry conditions are stated for the assessor to apply.
+      </p>
+    </section>
+  </div>
+
+  <!-- ============ RESULT PANEL ============ -->
+  <div>
+    <section class="card" id="result-card">
+      <h2>Result</h2>
+      <div id="duration-box"></div>
+      <div class="result" id="result-value">0%<small id="result-raw"></small></div>
+      <div id="result-warn"></div>
+      <table id="result-table">
+        <thead><tr><th>Step</th><th class="num">Value</th><th>Clause</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row" id="push-row">
+        <div><label for="push-name">Label for the composite list</label><input type="text" id="push-name" placeholder="defaults to the current module"></div>
+        <div style="flex:0 0 auto;align-self:end"><button class="ghost tiny" id="btn-push" type="button">Add result to multiple-disability list</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer class="app">
+  <div id="foot-meta"></div>
+  <div>
+    Every intermediate figure is shown so the arithmetic can be audited against the gazette.
+    Rounding is applied only at the final certification step: the notification requires a whole number
+    (clauses 1.1(g), 1.3.4) but is silent on the direction, so this build uses half-up and records that
+    choice in the rules file rather than burying it in code.
+  </div>
+</footer>
+
+</div>
+
+<!-- ================= rules pack (inlined at build time) ================= -->
+<script>
+/*__RULES_JSON__*/
+</script>
+
+<!-- ================= engine (inlined at build time) ================= -->
+<script>
+/*__ENGINE_JS__*/
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  var E = window.DivyangjanEngine;
+  var RULES = window.DIVYANGJAN_RULES;
+  var state = { module: 'multiple', case: { multiple: [], other: {} } };
+
+  function $(id) { return document.getElementById(id); }
+  function num(id) { var el = $(id); return el ? (parseFloat(el.value) || 0) : 0; }
+  function bool(id) { var el = $(id); return el ? !!el.checked : false; }
+  function val(id) { var el = $(id); return el ? el.value : 'none'; }
+
+  /* ---------------- scope + provenance ----------------
+     Rendered from the rules file rather than hard-coded, so the app can never
+     quietly disagree with the notification it claims to implement. */
+  function renderMeta() {
+    var n = RULES.notification;
+    var e = RULES.engine;
+    var foot = $('foot-meta');
+    foot.innerHTML =
+      '<strong>' + n.title + '</strong><br>' +
+      n.so_number + ' dated ' + n.gazette_date +
+      ' &middot; ' + n.issuing_authority +
+      ' &middot; ' + n.enabling_provision + '<br>' +
+      'Supersedes: ' + n.supersedes.join('; ') + '<br>' +
+      'Version ' + E.ENGINE_VERSION + ' &middot; rounding: ' + e.rounding.mode +
+      ' &middot; cap: ' + e.max_percent + '%';
+    $('scope-note').innerHTML = ' ' + n.scope_note;
+  }
+
+  /* ---------------- About tab ---------------- */
+  function renderAbout() {
+    var n = RULES.notification;
+    var e = RULES.engine;
+    var v = $('about-version');
+    if (v) v.textContent = E.ENGINE_VERSION;
+    var host = $('about-meta');
+    if (!host) return;
+    function row(k, val) { return '<tr><th>' + k + '</th><td>' + val + '</td></tr>'; }
+    host.innerHTML =
+      '<table><tbody>' +
+      row('App version', '<strong>' + E.ENGINE_VERSION + '</strong>') +
+      row('Notification', n.so_number + ' dated ' + n.gazette_date) +
+      row('Issuing authority', n.issuing_authority) +
+      row('Enabling provision', n.enabling_provision) +
+      row('Supersedes', n.supersedes.join('; ')) +
+      row('Rounding', e.rounding.mode) +
+      row('Composite cap', e.max_percent + '%') +
+      '</tbody></table>';
+  }
+
+  /* ---------------- tabs ---------------- */
+  function selectModule(name) {
+    state.module = name;
+    var tabs = document.querySelectorAll('#tabs button');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-panel') === name));
+    }
+    ['diagnosis', 'multiple', 'upper', 'lower', 'spine', 'cranial', 'referral', 'about'].forEach(function (m) {
+      $('panel-' + m).classList.toggle('hidden', m !== name);
+    });
+    /* The composite must not feed itself, and the Referral / About tabs carry no
+       percentage to push: the push row is hidden on all three. */
+    var pushRow = $('push-row');
+    if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about');
+    recompute();
+  }
+
+  /* ---------------- multiple disability rows ---------------- */
+  function addMdRow(name, percent, lo, hi, citation) {
+    var wrap = $('md-rows');
+    var row = document.createElement('div');
+    row.className = 'md-row';
+    row.innerHTML =
+      '<div><label>Disability</label><input type="text" class="md-name" value="' + (name || '') + '" placeholder="e.g. Locomotor disability"></div>' +
+      '<div><label>Percent</label><input type="number" class="md-pct" min="0" max="100" step="0.1" value="' + (percent === undefined ? '' : percent) + '"></div>' +
+      '<div><label>Range</label><input type="text" class="md-range" placeholder="40-70" value="' + (lo !== undefined && hi !== undefined ? lo + '-' + hi : '') + '"></div>' +
+      '<div><label>Clause / page</label><input type="text" class="md-cit" placeholder="e.g. p472 12.1" value="' + (citation || '') + '"></div>' +
+      '<div><button class="ghost tiny md-del" type="button" title="Remove">&times;</button></div>';
+    wrap.appendChild(row);
+    row.querySelector('.md-del').addEventListener('click', function () {
+      wrap.removeChild(row);
+      recompute();
+    });
+    Array.prototype.forEach.call(row.querySelectorAll('input'), function (input) {
+      input.addEventListener('input', recompute);
+    });
+    return row;
+  }
+
+  function readMdEntries() {
+    var rows = document.querySelectorAll('#md-rows .md-row');
+    var entries = [];
+    Array.prototype.forEach.call(rows, function (row, i) {
+      var name = row.querySelector('.md-name').value.trim() || ('Disability ' + (i + 1));
+      var pctRaw = row.querySelector('.md-pct').value.trim();
+      var rangeRaw = row.querySelector('.md-range').value.trim();
+      var citRaw = row.querySelector('.md-cit').value.trim();
+      var citation = citRaw || null;
+      if (rangeRaw) {
+        var m = rangeRaw.match(/^\s*(-?\d+(?:\.\d+)?)\s*(?:-|to)\s*(-?\d+(?:\.\d+)?)\s*$/i);
+        if (!m) { throw new Error(name + ': range must look like "40-70"'); }
+        entries.push({ name: name, citation: citation, range: { lo: parseFloat(m[1]), hi: parseFloat(m[2]) } });
+      } else if (pctRaw !== '') {
+        entries.push({ name: name, citation: citation, percent: parseFloat(pctRaw) });
+      }
+    });
+    return entries;
+  }
+
+  /* ---------------- diagnosis-led module (Section VI, 25.4.x) ----------------
+     The severity question is rendered from rules.diagnosis_tables, so the format
+     the clinician is asked for always matches the notification. */
+  function diagnosisTables() { return RULES.diagnosis_tables; }
+
+  function currentDiagnosis() {
+    return E.resolveDiagnosis(diagnosisTables(), val('dx-search'));
+  }
+
+  function optionHasRange(def) {
+    return (def.options || []).some(function (o) { return !!o.percent_range; });
+  }
+
+  /* If the notification routes this diagnosis to another expert, flash a red
+     "refer first" alert on the diagnosis tab so the user opens the Referral tab
+     before certifying. Only mandatory / discretionary triggers flash; diagnoses
+     that need no referral get a calm line instead. */
+  /* Referral notice for the selected diagnosis, driven by the EXPLICIT,
+     gazette-grounded def.referral field - never by fuzzy keyword matching on
+     the label (that produced false "MANDATORY" boxes, e.g. epilepsy->dementia
+     via the shared word "chronic"). Three outcomes:
+       mandatory     -> red alert (refer first; the scoring needs that expert)
+       discretionary -> calm note (referral only under the stated condition)
+       not_required  -> reassuring line (medical board certifies; no referral)   */
+  function referralRefAlert(def) {
+    var ref = def.referral;
+    if (!ref) return '';
+    var pack = referralPack();
+    var experts = pack.experts || {};
+    var who = '';
+    if (ref.experts && ref.experts.length) {
+      var names = ref.experts.map(function (k) { return (experts[k] || {}).name || k; });
+      who = ' to ' + escHtml(names.join(' / '));
+    }
+    var why = ref.why ? escHtml(ref.why) : '';
+    var gotoRef = ' <a href="#" id="dx-goto-ref">Referral tab</a>';
+
+    // The complete, self-contained decision table: every clinical picture,
+    // what to do, which expert, and the clause - extracted from the notification.
+    var routingHtml = '';
+    if (ref.routing && ref.routing.length) {
+      var rows = ref.routing.map(function (r) {
+        return '<tr><td>' + escHtml(r['case']) + '</td><td>' + escHtml(r.action) +
+          '</td><td><strong>' + escHtml(r.expert) + '</strong></td>' +
+          '<td class="cit">' + escHtml(r.clause) + '</td></tr>';
+      }).join('');
+      routingHtml = '<table class="routing"><thead><tr><th>Clinical picture</th>' +
+        '<th>What to do</th><th>Which expert</th><th>Clause</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>';
+    }
+
+    if (ref.status === 'mandatory') {
+      return '<div class="ref-alert" id="dx-ref-alert"><strong>Refer first.</strong> ' +
+        'S.O. 1338(E) routes <em>' + escHtml(def.label) + '</em>' + who + ' &mdash; ' +
+        '<strong>[MANDATORY]</strong>.<br>' + why + routingHtml +
+        ' Open the' + gotoRef + ' for the exact task, the tool, and the clause to ' +
+        'print on the slip. Certifying without the notified assessment may be invalid.</div>';
+    }
+    if (ref.status === 'discretionary') {
+      return '<div class="ref-conditional" id="dx-ref-alert"><strong>Referral is condition-dependent</strong>' +
+        (who ? who : '') + '.<br>' + why + routingHtml +
+        ' Follow the row that matches this patient; open the' + gotoRef +
+        ' for the full workflow when a referral applies.</div>';
+    }
+    // not_required
+    return '<div class="ref-none" id="dx-ref-alert"><strong>No specialist referral required</strong> ' +
+      'for this percentage.<br>' + why + routingHtml + '</div>';
+  }
+
+  function renderDiagnosis() {
+    var body = $('dx-body');
+    if (!body) return;
+    var hit = currentDiagnosis();
+    if (!hit) {
+      var all = E.listDiagnoses(diagnosisTables());
+      var auto = all.filter(function (d) { return d.kind === 'auto'; });
+      var manual = all.filter(function (d) { return d.kind === 'manual'; });
+      body.innerHTML =
+        '<p class="meta">Auto-scored (' + auto.length + '): ' +
+        auto.map(function (d) { return d.label; }).join('; ') + '.</p>' +
+        '<p class="meta">Manual entry only: ' +
+        manual.map(function (d) { return d.label; }).join('; ') + '.</p>';
+      return;
+    }
+    var def = hit.def;
+    var refAlert = referralRefAlert(def);
+    if (hit.kind === 'manual') {
+      body.innerHTML =
+        refAlert +
+        '<div class="note"><strong>' + def.label + ' &mdash; not auto-computed.</strong><br>' +
+        def.guidance + '</div>';
+      return;
+    }
+    var html = refAlert +
+      '<p class="meta"><strong>' + def.label + '</strong> &middot; clause ' + def.citation +
+      (def.page ? ', gazette p' + def.page : '') + (def.scale ? '<br>Scale: ' + def.scale : '') + '</p>';
+    html += '<p class="meta">' + def.prompt + '</p>';
+    if (def.input_kind === 'score') {
+      html += '<label for="dx-score">' + (def.scale || 'Score') + '</label>' +
+        '<input type="number" id="dx-score" min="0" step="1" value="">';
+    } else if (def.input_kind === 'limb_function') {
+      html += '<label for="dx-upper">Upper extremity grade (day-to-day ADL use)</label><select id="dx-upper">' +
+        '<option value="">-- upper limb not involved --</option>' +
+        (def.upper_options || []).map(function (o) {
+          return '<option value="' + o.value + '">' + o.label + '</option>';
+        }).join('') + '</select>';
+      html += '<label for="dx-dominant">Limb side (used for the upper grade)</label><select id="dx-dominant">' +
+        '<option value="nondominant">Non-dominant limb</option>' +
+        '<option value="dominant">Dominant limb</option></select>';
+      html += '<label for="dx-lower">Station, gait &amp; lower extremity grade</label><select id="dx-lower">' +
+        '<option value="">-- lower limb not involved --</option>' +
+        (def.lower_options || []).map(function (o) {
+          return '<option value="' + o.value + '">' + o.label + '</option>';
+        }).join('') + '</select>';
+      html += '<label for="dx-exact">Exact % for the lower grade (required when a lower grade is chosen)</label>' +
+        '<input type="number" id="dx-exact" min="0" max="100" step="0.1" value="">';
+      html += '<p class="meta">When both upper and lower grades are given they combine by the 90-base ' +
+        'formula a + b(90&minus;a)/90 (clause 12.1, p472), not the standard 100-base formula.</p>';
+    } else {
+      html += '<label for="dx-option">Severity</label><select id="dx-option">' +
+        '<option value="">-- choose --</option>' +
+        (def.options || []).map(function (o) {
+          return '<option value="' + o.value + '">' + o.label + '</option>';
+        }).join('') + '</select>';
+      if (def.needs_dominance) {
+        html += '<label for="dx-dominant">Limb involved</label><select id="dx-dominant">' +
+          '<option value="nondominant">Non-dominant upper limb</option>' +
+          '<option value="dominant">Dominant upper limb</option></select>';
+      }
+      if (optionHasRange(def)) {
+        html += '<label for="dx-exact">Exact % within the notified range (required for this diagnosis)</label>' +
+          '<input type="number" id="dx-exact" min="0" max="100" step="0.1" value="">';
+      }
+    }
+    body.innerHTML = html;
+    Array.prototype.forEach.call(body.querySelectorAll('input, select'), function (el) {
+      el.addEventListener('input', recompute);
+      el.addEventListener('change', recompute);
+    });
+  }
+
+  function computeDiagnosisUI() {
+    var hit = currentDiagnosis();
+    if (!hit) throw new Error('Type a diagnosis from the list to begin.');
+    var def = hit.def;
+    var input = { diagnosis: val('dx-search') };
+    if (hit.kind === 'auto' && def.input_kind === 'score') {
+      input.score = num('dx-score');
+    } else if (hit.kind === 'auto' && def.input_kind === 'limb_function') {
+      input.upper_option = val('dx-upper');
+      input.dominant = val('dx-dominant') === 'dominant';
+      input.lower_option = val('dx-lower');
+      input.exact = val('dx-exact') === '' ? undefined : num('dx-exact');
+    } else {
+      input.option = val('dx-option');
+      if (def.needs_dominance) input.dominant = val('dx-dominant') === 'dominant';
+      if ($('dx-exact')) input.exact = val('dx-exact') === '' ? undefined : num('dx-exact');
+    }
+    return E.computeDiagnosis(input, { tables: diagnosisTables() });
+  }
+
+  /* ---------------- duration gate (R21) + referral pane (R17-R20) -------- */
+  function escHtml(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function tabDurationRule() {
+    var t = (RULES.duration_rules || {}).tabs || {};
+    return t[state.module] || null;
+  }
+
+  /* Static entry-condition notice (no dates, no verdict, no arithmetic):
+     the tab's own minimum-duration banner, and on the Diagnosis tab the
+     selected condition's notified limitation rendered as a sentence via
+     E.durationStatement. The board checks the actual elapsed time on file. */
+  function renderDuration() {
+    var box = $('duration-box');
+    if (!box || !RULES.duration_rules) return;
+    var html = '';
+    var tab = tabDurationRule();
+    if (tab) {
+      html += '<p class="meta"><strong>Entry condition for this tab:</strong> ' +
+        escHtml(tab.rule) +
+        (tab.clause ? ' <span class="cit">[' + escHtml(tab.clause) + ', p' +
+          tab.page + ']</span>' : '') + '</p>';
+    }
+    if (state.module === 'diagnosis') {
+      var hit = null;
+      try { hit = currentDiagnosis(); } catch (e) { hit = null; }
+      if (hit && hit.id) {
+        var rule = null, stmt = null;
+        try { rule = E.durationRequirement(RULES, hit.id); } catch (e) { rule = null; }
+        try { stmt = E.durationStatement(rule); } catch (e) { stmt = null; }
+        if (stmt) {
+          html += '<p class="meta"><strong>Eligibility (entry condition):</strong> ' +
+            escHtml(stmt) + '</p>';
+        }
+      }
+    }
+    box.innerHTML = html;
+  }
+
+  /* -------- Referral pane: experts, slips, certificate rules -------- */
+  function referralPack() { return RULES.referral_pack; }
+
+  function triggerBadge(tr) {
+    var label = tr === 'mandatory' ? 'MANDATORY' :
+      (tr === 'discretionary' ? 'DISCRETIONARY' : 'NOT REQUIRED');
+    return '<strong>[' + label + ']</strong>';
+  }
+
+  /* The static division of labour: which expert, and what ONLY they may do. */
+  function renderExperts() {
+    var host = $('ref-experts');
+    if (!host) return;
+    var pack = referralPack();
+    var rows = Object.keys(pack.experts || {}).map(function (key) {
+      var e = pack.experts[key];
+      return '<tr><td><strong>' + escHtml(e.name) + '</strong><br><span class="cit">' +
+        escHtml(e.qualification) + '</span></td><td>' + escHtml(e.role) +
+        '<br><span class="cit">' + escHtml(e.basis) + '</span></td><td>' +
+        escHtml(e.cannot) + '</td></tr>';
+    });
+    host.innerHTML = '<table><thead><tr><th>Expert</th><th>What ONLY they do</th>' +
+      '<th>What they cannot do</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+  }
+
+  /* What must come back on a report, and what must be printed on a certificate. */
+  function renderCertificateRules() {
+    var host = $('ref-cert');
+    if (!host) return;
+    var pack = referralPack();
+    var rep = (pack.report_rules || []).map(function (r) {
+      return '<tr><td>' + escHtml(r.requirement) + '</td><td class="cit">' +
+        escHtml(r.clause) + ', p' + r.page + '</td></tr>';
+    });
+    var cert = (pack.certificate_requirements || []).map(function (r) {
+      return '<tr><td>' + escHtml(r.requirement) + '</td><td class="cit">' +
+        escHtml(r.clause) + ', p' + r.page + '</td></tr>';
+    });
+    host.innerHTML =
+      '<p class="meta"><strong>Report requirements</strong> - what the referred ' +
+      'expert must put on the report before the board accepts it:</p>' +
+      '<table><thead><tr><th>Requirement</th><th>Clause</th></tr></thead><tbody>' +
+      rep.join('') + '</tbody></table>' +
+      '<p class="meta"><strong>Certificate content</strong> - what must be printed ' +
+      'on the final disability certificate for it to be valid:</p>' +
+      '<table><thead><tr><th>Requirement</th><th>Clause</th></tr></thead><tbody>' +
+      cert.join('') + '</tbody></table>';
+  }
+
+  function referralSlip(item) {
+    var pack = referralPack();
+    var experts = (pack && pack.experts) || {};
+    var head = '<div class="card" style="margin:10px 0"><p class="meta">' +
+      triggerBadge(item.trigger) + ' &mdash; <strong>' + escHtml(item.label) + '</strong></p>' +
+      (item.trigger_note ? '<p class="meta">' + escHtml(item.trigger_note) + '</p>' : '');
+    var body = (item.referrals || []).map(function (r, i) {
+      var e = experts[r.expert] || {};
+      var rci = (i === item.referrals.length - 1) ? '' :
+        '<p class="meta"><span class="cit">RCI check:</span> the report must carry ' +
+        'the psychologist\'s / pathologist\'s RCI or BASLP registration number and be dated ' +
+        'within the last three months (24.4(III), p497).</p>';
+      return '<p class="meta"><strong>REFERRAL ' + (i + 1) + ' - TO: ' +
+        escHtml(e.name || r.expert) + '</strong><br>' +
+        '<strong>Task (what is expected):</strong> ' + escHtml(r.task) + '<br>' +
+        '<strong>Tool:</strong> ' + escHtml(r.tool) + ' <span class="cit">[' +
+        escHtml(r.clause) + ', p' + r.page + ']</span><br>' +
+        '<strong>Precondition:</strong> ' + escHtml(r.precondition) + '<br>' +
+        '<strong>Must bring back:</strong> ' + escHtml(r.deliverable) + '</p>' + rci;
+    }).join('');
+    var foot = (item.board ? '<p class="meta"><strong>Board:</strong> ' +
+      escHtml(item.board) + '</p>' : '') +
+      (item.duration ? '<p class="meta"><strong>Duration:</strong> ' +
+        escHtml(item.duration) + '</p>' : '') +
+      '</div>';
+    return head + body + foot;
+  }
+
+  /* Populate the referral dropdown from the notified triggers, grouped by whether
+     the referral is mandatory, discretionary, or not required - so the user picks a
+     known condition instead of typing free text. */
+  function fillReferralSelect() {
+    var sel = $('ref-select');
+    if (!sel) return;
+    var pack = referralPack();
+    var items = (pack && pack.items) || [];
+    var groups = [
+      { key: 'mandatory', label: 'Mandatory referral - cannot certify without it' },
+      { key: 'discretionary', label: 'Discretionary - refer when the case demands it' },
+      { key: 'not_required', label: 'No referral required (noted for completeness)' }
+    ];
+    var html = '<option value="">-- choose a condition --</option>';
+    groups.forEach(function (g) {
+      var opts = items.filter(function (it) { return it.trigger === g.key; })
+        .map(function (it) {
+          return '<option value="' + escHtml(it.id) + '">' + escHtml(it.label) + '</option>';
+        });
+      if (opts.length) html += '<optgroup label="' + escHtml(g.label) + '">' + opts.join('') + '</optgroup>';
+    });
+    sel.innerHTML = html;
+  }
+
+  function renderReferral() {
+    var body = $('ref-body');
+    if (!body) return;
+    var pack = referralPack();
+    if (!pack || !pack.items) return;
+    var id = val('ref-select');
+    if (id === '' || id === 'none') {
+      body.innerHTML = '<p class="meta">Choose a condition above to see who it must be referred to, ' +
+        'what is expected, the tool, and the clause to print on the slip. There are ' +
+        pack.items.length + ' notified triggers on file.</p>';
+      return;
+    }
+    var item = null;
+    pack.items.forEach(function (it) { if (it.id === id) item = it; });
+    if (!item) {
+      body.innerHTML = '<p class="meta">Select a listed condition. Traumatic brain injury is not ' +
+        'named in S.O. 1338(E) - choose the TBI trigger for what to record instead.</p>';
+      return;
+    }
+    body.innerHTML = referralSlip(item);
+  }
+
+  /* ---------------- shared input readers ---------------- */
+  function readExtras(prefix) {
+    return {
+      deformity: val(prefix + '-deformity'),
+      pain: val(prefix + '-pain'),
+      sensation_loss: val(prefix + '-sens'),
+      complications: val(prefix + '-compl')
+    };
+  }
+
+  function parseMrc(raw) {
+    return raw.split(',').map(function (s) { return parseInt(s.trim(), 10); })
+      .filter(function (g) { return !isNaN(g) && g >= 0 && g <= 5; });
+  }
+
+  /* ---------------- spine module (Section B, clauses 4.5 & 4.9) ----------------
+     Both the 4.9 condition list and the 4.5 method/grade tables are rendered
+     from rules.spine_tables, so the choices on screen always match the gazette. */
+  function spineTables() { return RULES.spine_tables; }
+
+  /* Per-joint MRC reader: grades in one joint separated by commas, joints by ";",
+     e.g. "3,4; 5". Each joint's grades keep the gazette's per-joint meaning. */
+  function parseMrcJoints(raw) {
+    return String(raw === null || raw === undefined ? '' : raw).split(';').map(function (part) {
+      return part.split(',').map(function (s) { return parseInt(s.trim(), 10); })
+        .filter(function (g) { return !isNaN(g) && g >= 0 && g <= 5; });
+    }).filter(function (arr) { return arr.length > 0; });
+  }
+
+  function fillSelect(id, rules, placeholder) {
+    var sel = $(id);
+    if (!sel || !rules || !rules.options) return;
+    sel.innerHTML = '<option value="">' + placeholder + '</option>' +
+      rules.options.map(function (o) {
+        return '<option value="' + o.value + '">' + o.label +
+          (o.percent ? ' (' + o.percent + '%)' : ' (Nil)') + '</option>';
+      }).join('');
+  }
+
+  function renderSpineGrades() {
+    var sel = $('sp-cp-grade');
+    if (!sel) return;
+    var t = spineTables();
+    var methods = (t && t.cardiorespiratory) ? t.cardiorespiratory.methods : {};
+    var def = methods[val('sp-cp-method')];
+    var html = '<option value="">-- choose --</option>';
+    if (def) {
+      html += def.options.map(function (o) {
+        return '<option value="' + o.value + '">' + o.label +
+          (o.percent ? ' (' + o.percent + '%)' : ' (Nil)') + '</option>';
+      }).join('');
+    }
+    sel.innerHTML = html;
+  }
+
+  function renderSpine() {
+    var t = spineTables();
+    var miscSel = $('sp-misc');
+    if (miscSel && t && t.misc) {
+      miscSel.innerHTML = '<option value="">-- not applicable --</option>' +
+        t.misc.options.map(function (o) {
+          return '<option value="' + o.value + '">' + o.label +
+            (o.percent ? ' (' + o.percent + '%)' : ' (Nil)') + '</option>';
+        }).join('');
+    }
+    var methodSel = $('sp-cp-method');
+    if (methodSel && t && t.cardiorespiratory) {
+      var methods = t.cardiorespiratory.methods;
+      methodSel.innerHTML = '<option value="none">Not assessed</option>' +
+        Object.keys(methods).map(function (k) {
+          return '<option value="' + k + '">' + methods[k].label + '</option>';
+        }).join('');
+    }
+    if (t && t.torso) {
+      fillSelect('sp-t-dev', t.torso.deviation, '-- not entered --');
+      fillSelect('sp-t-head', t.torso.head_tilt, '-- not entered --');
+      fillSelect('sp-t-pain', t.torso.pain, '-- not entered --');
+      fillSelect('sp-t-cos', t.torso.cosmetic, '-- not entered --');
+    }
+    renderSpineGrades();
+  }
+
+  /* ---------------- per-module computation ----------------
+     Each branch returns the engine's own result object; nothing is recomputed
+     or re-rounded in the UI layer. */
+  function compute() {
+    switch (state.module) {
+      case 'multiple':
+        return E.computeMultipleDisability({ entries: readMdEntries() });
+
+      case 'upper':
+        return E.computeUpperExtremity({
+          arm: { rom: num('up-rom'), strength: num('up-strength'), coordinated: num('up-coord') },
+          hand: { prehension: num('up-prehension'), sensation: num('up-sensation'), strength: num('up-hstrength') },
+          dominant_acquired: bool('up-dominant'),
+          shortening_inches: num('up-shorten'),
+          extras: readExtras('up')
+        });
+
+      case 'lower':
+        return E.computeLowerExtremity({
+          rom: num('lo-rom'),
+          strength: num('lo-strength'),
+          stability: num('lo-stability'),
+          shortening_half_inches: num('lo-shorten'),
+          extras: readExtras('lo')
+        });
+
+      case 'spine':
+        return E.computeSpine({
+          base_percent: val('sp-base') === '' ? null : num('sp-base'),
+          misc_option: val('sp-misc'),
+          cp_method: val('sp-cp-method'),
+          cp_grade: val('sp-cp-grade'),
+          torso: {
+            deviation: val('sp-t-dev'),
+            head_tilt: val('sp-t-head'),
+            pain: val('sp-t-pain'),
+            cosmetic: val('sp-t-cos'),
+            leg_length_half_inches: num('sp-t-leg'),
+            neuro_deficit: val('sp-neuro') === '' ? null : num('sp-neuro')
+          }
+        }, { tables: RULES.spine_tables });
+
+      case 'cranial':
+        return E.computeCranialNerves({ motor_count: num('cn-motor'), sensory_count: num('cn-sensory') });
+
+      case 'diagnosis':
+        return computeDiagnosisUI();
+
+      case 'referral':
+        /* Guidance, not a percentage: the pane holds printable slips.
+           The result card shows a neutral marker while the slip renders
+           in the panel; the push row is hidden on this tab. */
+        return {
+          module: 'referral_guidance',
+          certified_percent: 0,
+          raw_percent: 0,
+          steps: [],
+          warnings: ['The Referral tab calculates no percentage - read the trigger, ' +
+            'the expected task, and the clause to print on the referral slip.']
+        };
+
+      case 'about':
+        /* Provenance, not a percentage. */
+        return {
+          module: 'about',
+          certified_percent: 0,
+          raw_percent: 0,
+          steps: [],
+          warnings: ['The About tab shows version and provenance only - it calculates no percentage.']
+        };
+
+      default:
+        throw new Error('unknown module: ' + state.module);
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function fmt(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '-';
+    return (Math.round(n * 100) / 100).toString();
+  }
+
+  function render(res) {
+    state.lastResult = res;
+    $('result-value').innerHTML = res.certified_percent + '%' +
+      '<small>unrounded: ' + fmt(res.raw_percent) + '%' +
+      (res.certified_percent !== res.raw_percent ? ' &rarr; certified as a whole number' : '') +
+      '</small>';
+
+    var warnBox = $('result-warn');
+    warnBox.innerHTML = (res.warnings || []).length
+      ? '<ul class="warn">' + res.warnings.map(function (w) {
+          return '<li>' + w + '</li>';
+        }).join('') + '</ul>'
+      : '';
+
+    var body = $('result-table').querySelector('tbody');
+    body.innerHTML = (res.steps || []).map(function (s) {
+      return '<tr><td>' + s.label + (s.expr ? '<br><code>' + s.expr + '</code>' : '') +
+        '</td><td class="num">' + fmt(s.value) + '</td>' +
+        '<td class="cit">' + (s.cit || '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="3">No values entered yet.</td></tr>';
+  }
+
+  function showError(err) {
+    $('result-value').innerHTML = '&mdash;';
+    $('result-warn').innerHTML = '<ul class="warn"><li>' + err.message + '</li></ul>';
+    $('result-table').querySelector('tbody').innerHTML = '';
+  }
+
+  function recompute() {
+    try {
+      render(compute());
+    } catch (err) {
+      showError(err);
+    }
+    /* The duration verdict is independent of the percentage: it always
+       renders, even when the percentage errors or the tab has no number. */
+    try { renderDuration(); } catch (err) { /* never break the result card */ }
+    /* The referral pane is look-up guidance rendered on demand. */
+    if (state.module === 'referral') {
+      try { renderReferral(); } catch (err) { /* never break the result card */ }
+    }
+  }
+
+  /* Send the currently shown result into the multiple-disability composite. */
+  function defaultPushName() {
+    if (state.module === 'diagnosis') {
+      var hit = currentDiagnosis();
+      return hit ? hit.def.label : 'Diagnosis';
+    }
+    return {
+      upper: 'Upper extremity PPI',
+      lower: 'Lower extremity PPI',
+      spine: 'Spine PPI',
+      cranial: 'Cranial nerves',
+      multiple: 'Multiple disability'
+    }[state.module] || 'Result';
+  }
+
+  /* The clause/page that produced the currently shown result, e.g. "p472 12.1". */
+  function currentModuleCitation() {
+    var res = state.lastResult;
+    if (!res) return null;
+    if (state.module === 'diagnosis') {
+      var hit = currentDiagnosis();
+      if (hit && hit.kind === 'manual') return null;
+      if (hit && hit.def) {
+        return 'p' + hit.def.page + ' ' + (hit.def.citation || '').trim();
+      }
+    }
+    if (state.module === 'upper') return 'p456-459 1.1-1.3.6';
+    if (state.module === 'lower') return 'p459-461 2.1-2.3';
+    if (state.module === 'cranial') return 'p501-502 25.6';
+    if (state.module === 'spine') {
+      var parts = (res.components && res.components.parts) || [];
+      if (parts.length === 1 && parts[0].key === 'base') return 'p461 3.3.1-4.3';
+      return (res.citations || []).slice(0, 3).join('; ') || 'p463-465 4.5-4.9';
+    }
+    return null;
+  }
+
+  function pushToMultiple() {
+    var res = state.lastResult;
+    if (!res) return;
+    var name = ($('push-name').value || '').trim() || defaultPushName();
+    addMdRow(name, res.certified_percent, undefined, undefined, currentModuleCitation());
+    recompute();
+  }
+
+  /* ---------------- input wiring ---------------- */
+  function wireModuleInputs() {
+    Array.prototype.forEach.call(document.querySelectorAll('input, select'), function (el) {
+      if (!el.id || el.id === 'file-load') return;
+      var relevant = (el.id.indexOf('up-') === 0 || el.id.indexOf('lo-') === 0 ||
+        el.id.indexOf('cn-') === 0 || el.id.indexOf('sp-') === 0) && el.id !== 'sp-cp-method';
+      if (!relevant) return;
+      el.addEventListener('input', recompute);
+      el.addEventListener('change', recompute);
+    });
+
+    function applyMrc(inputId, targetId) {
+      return function () {
+        var joints = parseMrcJoints($(inputId).value);
+        if (!joints.length) return;
+        $(targetId).value = Math.round(E.mrcJointsToLimbPercent(joints).total * 100) / 100;
+        recompute();
+      };
+    }
+    $('up-mrc-apply').addEventListener('click', applyMrc('up-mrc', 'up-strength'));
+    $('lo-mrc-apply').addEventListener('click', applyMrc('lo-mrc', 'lo-strength'));
+
+    var spNeuroApply = $('sp-neuro-apply');
+    if (spNeuroApply) spNeuroApply.addEventListener('click', function () {
+      var joints = parseMrcJoints($('sp-neuro-mrc').value);
+      if (!joints.length) return;
+      $('sp-neuro').value = Math.round(E.mrcJointsToLimbPercent(joints).total * 100) / 100;
+      recompute();
+    });
+
+    var spMethod = $('sp-cp-method');
+    if (spMethod) spMethod.addEventListener('change', function () { renderSpineGrades(); recompute(); });
+  }
+
+  /* ---------------- case save / load (works from file://) ---------------- */
+  function collectCase() {
+    var fields = {};
+    Array.prototype.forEach.call(document.querySelectorAll('input, select'), function (el) {
+      if (!el.id || el.type === 'file') return;
+      fields[el.id] = (el.type === 'checkbox') ? el.checked : el.value;
+    });
+    var md = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#md-rows .md-row'), function (row) {
+      md.push({
+        name: row.querySelector('.md-name').value,
+        percent: row.querySelector('.md-pct').value,
+        range: row.querySelector('.md-range').value,
+        citation: row.querySelector('.md-cit').value
+      });
+    });
+    return {
+      tool: 'divyangjan-disability-calculator',
+      engine_version: E.ENGINE_VERSION,
+      notification: RULES.notification.so_number + ' dated ' + RULES.notification.gazette_date,
+      saved_at: new Date().toISOString(),
+      module: state.module,
+      fields: fields,
+      multiple_rows: md
+    };
+  }
+
+  function applyCase(data) {
+    var fields = data.fields || {};
+    Object.keys(fields).forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = !!fields[id];
+      else el.value = fields[id];
+    });
+    if (data.multiple_rows) {
+      $('md-rows').innerHTML = '';
+      data.multiple_rows.forEach(function (r) {
+        var parts = (r.range || '').split('-');
+        addMdRow(r.name, r.percent, parts[0] || undefined, parts[1] || undefined, r.citation || null);
+      });
+    }
+    if ((data.module || '') === 'diagnosis') {
+      renderDiagnosis();
+      Object.keys(fields).forEach(function (id) {
+        var dyn = $(id);
+        if (!dyn) return;
+        if (dyn.type === 'checkbox') dyn.checked = !!fields[id];
+        else dyn.value = fields[id];
+      });
+    }
+    if ((data.module || '') === 'spine') {
+      renderSpine();
+      ['sp-base', 'sp-misc', 'sp-t-dev', 'sp-t-head', 'sp-t-pain', 'sp-t-cos',
+        'sp-t-leg', 'sp-neuro', 'sp-neuro-mrc', 'sp-cp-method'].forEach(function (id) {
+        if (fields[id] !== undefined && $(id)) $(id).value = fields[id];
+      });
+      renderSpineGrades();
+      if (fields['sp-cp-grade'] !== undefined && $('sp-cp-grade')) $('sp-cp-grade').value = fields['sp-cp-grade'];
+    }
+    if (data.module) selectModule(data.module);
+  }
+
+  function wireCaseButtons() {
+    $('btn-save').addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectCase(), null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'divyangjan-case-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    });
+    $('btn-load').addEventListener('click', function () { $('file-load').click(); });
+    $('file-load').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          applyCase(JSON.parse(reader.result));
+        } catch (err) {
+          showError(new Error('Could not read that case file: ' + err.message));
+        }
+      };
+      reader.readAsText(file);
+      this.value = '';
+    });
+  }
+
+  /* ---------------- init ---------------- */
+  function init() {
+    renderMeta();
+    renderAbout();
+    wireModuleInputs();
+    wireCaseButtons();
+
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (tab) {
+      tab.addEventListener('click', function () { selectModule(tab.getAttribute('data-panel')); });
+    });
+
+    var dxAll = E.listDiagnoses(RULES.diagnosis_tables);
+    var dxSelect = $('dx-select');
+    var optAuto = document.createElement('optgroup');
+    optAuto.label = 'Auto-scored';
+    var optManual = document.createElement('optgroup');
+    optManual.label = 'Manual entry only';
+    dxAll.forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d.label;
+      o.textContent = d.label;
+      (d.kind === 'manual' ? optManual : optAuto).appendChild(o);
+    });
+    dxSelect.appendChild(optAuto);
+    dxSelect.appendChild(optManual);
+
+    dxSelect.addEventListener('change', function () {
+      if (!dxSelect.value) return;
+      $('dx-search').value = dxSelect.value;
+      renderDiagnosis();
+      recompute();
+    });
+    $('dx-search').addEventListener('input', function () {
+      /* keep the dropdown in step with the box when the typed text is a known
+         label; a synonym that is not a list label clears the dropdown. */
+      var typed = val('dx-search');
+      var match = '';
+      dxAll.forEach(function (d) { if (d.label === typed) match = d.label; });
+      if (dxSelect.value !== match) dxSelect.value = match;
+      renderDiagnosis();
+      recompute();
+    });
+    /* Referral dropdown: choose a notified condition, render its slip. */
+    fillReferralSelect();
+    $('ref-select').addEventListener('change', function () {
+      renderReferral();
+    });
+
+    /* The "Refer first" link on the diagnosis tab jumps to the Referral tab.
+       dx-body is re-rendered, so bind once via delegation. */
+    $('dx-body').addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.id === 'dx-goto-ref' ? ev.target : null;
+      if (!a) return;
+      ev.preventDefault();
+      selectModule('referral');
+      document.getElementById('panel-referral').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    renderDiagnosis();
+    renderSpine();
+    renderExperts();
+    renderCertificateRules();
+    renderReferral();
+
+    $('btn-push').addEventListener('click', pushToMultiple);
+
+    $('md-add').addEventListener('click', function () { addMdRow('', ''); recompute(); });
+    $('md-example').addEventListener('click', function () {
+      $('md-rows').innerHTML = '';
+      addMdRow('Intellectual disability', 50);
+      addMdRow('Hearing impairment', 40);
+      addMdRow('Visual impairment', 30);
+      addMdRow('Locomotor disability', 10);
+      recompute();
+    });
+
+    addMdRow('', '');
+    addMdRow('', '');
+    selectModule('multiple');
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
+
+

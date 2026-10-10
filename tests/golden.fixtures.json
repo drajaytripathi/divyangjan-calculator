@@ -1,0 +1,34 @@
+{
+  "_about": "Golden regression fixtures for the Divyangjan engine. Every case is a gazette-cited input -> expected certified_percent pair, taken from the engine's own unit tests (which tie each value to a printed clause). These values MUST NOT drift: if one fails, an arithmetic change has altered a number that can appear on a disability certificate, and it needs a human decision before it is accepted.",
+  "_how_to_update": "When the engine or rules change intentionally, re-verify each affected expected value against the gazette clause named in `clause`, then edit it here. Never regenerate this file blindly from engine output - that would make the test circular and defeat its purpose.",
+  "engine_version": "0.4",
+  "cases": [
+    { "id": "combine_gazette_example1", "clause": "p521 Example 1", "fn": "combine", "args": [40, 30], "expect": 58 },
+    { "id": "combine_50_40", "clause": "combining formula", "fn": "combine", "args": [50, 40], "expect": 70 },
+    { "id": "combine_95_95", "clause": "combining formula", "fn": "combine", "args": [95, 95], "expect": 99.75 },
+    { "id": "combine90_60_30", "clause": "p472 12.1 (90-base)", "fn": "combine90", "args": [60, 30], "expect": 70 },
+
+    { "id": "upper_hand_only_prehension30", "clause": "1.3.6", "fn": "computeUpperExtremity", "args": [{ "hand": { "prehension": 30, "sensation": 0, "strength": 0 } }], "expect": 30 },
+    { "id": "lower_rom20_str30_stab40", "clause": "2.1-2.3", "fn": "computeLowerExtremity", "args": [{ "rom": 20, "strength": 30, "stability": 40 }], "expect": 66 },
+    { "id": "cranial_2motor_3sensory", "clause": "25.6", "fn": "computeCranialNerves", "args": [{ "motor_count": 2, "sensory_count": 3 }], "expect": 70 },
+    { "id": "multiple_50_and_30", "clause": "combining formula (composite)", "fn": "computeMultipleDisability", "args": [{ "entries": [{ "name": "Sensory deficit", "percent": 30 }, { "name": "Parkinsonism", "percent": 50 }] }], "expect": 65 },
+
+    { "id": "spine_base30_plus_chest_lt1", "clause": "p461 3.3.1-4.3 + p463 4.5(a)", "fn": "computeSpine", "args": [{ "base_percent": 30, "cp_method": "chest_expansion", "cp_grade": "ce_lt1" }], "tables": "spine_tables", "expect": 44 },
+    { "id": "spine_torso_core", "clause": "p464 4.6", "fn": "computeSpine", "args": [{ "torso": { "deviation": "t_dev_gt50", "head_tilt": "t_ht_gt15", "pain": "t_pain_mod" } }], "tables": "spine_tables", "expect": 48 },
+
+    { "id": "dx_parkinsonism_hny3", "clause": "25.4.5", "fn": "computeDiagnosis", "args": [{ "diagnosis": "parkinsonism", "option": "3" }], "tables": "diagnosis_tables", "expect": 50 },
+    { "id": "dx_epilepsy_severe", "clause": "25.4.9", "fn": "computeDiagnosis", "args": [{ "diagnosis": "epilepsy", "option": "severe" }], "tables": "diagnosis_tables", "expect": 50 },
+    { "id": "dx_ataxia_sara25", "clause": "25.4.2", "fn": "computeDiagnosis", "args": [{ "diagnosis": "ataxia", "score": 25 }], "tables": "diagnosis_tables", "expect": 75 },
+    { "id": "dx_stroke_mrs4_exact70", "clause": "25.4.1", "fn": "computeDiagnosis", "args": [{ "diagnosis": "stroke", "option": "mrs_4", "exact": 70 }], "tables": "diagnosis_tables", "expect": 70 },
+    { "id": "dx_cp_gmfcs3_exact55", "clause": "15.2", "fn": "computeDiagnosis", "args": [{ "diagnosis": "cerebral palsy", "option": "gmfcs_3", "exact": 55 }], "tables": "diagnosis_tables", "expect": 55 },
+    { "id": "dx_macs4", "clause": "15.3-15.6", "fn": "computeDiagnosis", "args": [{ "diagnosis": "MACS", "option": "macs_4" }], "tables": "diagnosis_tables", "expect": 55 },
+    { "id": "dx_sci_para_t7_t10_exact60", "clause": "13.3", "fn": "computeDiagnosis", "args": [{ "diagnosis": "paraplegia", "option": "para_t7_t10", "exact": 60 }], "tables": "diagnosis_tables", "expect": 60 },
+    { "id": "dx_lymphoedema_grade3_exact45", "clause": "8.2", "fn": "computeDiagnosis", "args": [{ "diagnosis": "lymphoedema", "option": "grade_3", "exact": 45 }], "tables": "diagnosis_tables", "expect": 45 },
+    { "id": "dx_scoliosis_group5_exact35", "clause": "4.3", "fn": "computeDiagnosis", "args": [{ "diagnosis": "scoliosis", "option": "s_group5", "exact": 35 }], "tables": "diagnosis_tables", "expect": 35 },
+    { "id": "dx_cervical_post_unstable", "clause": "3.3.1", "fn": "computeDiagnosis", "args": [{ "diagnosis": "whiplash", "option": "c_post_unstable" }], "tables": "diagnosis_tables", "expect": 25 },
+    { "id": "dx_lumbar_disc_unstable", "clause": "3.3.5", "fn": "computeDiagnosis", "args": [{ "diagnosis": "slipped disc", "option": "l_disc_unstable" }], "tables": "diagnosis_tables", "expect": 20 },
+    { "id": "dx_limb_u4dom_l1_exact30", "clause": "12.1 (90-base)", "fn": "computeDiagnosis", "args": [{ "diagnosis": "limb function", "upper_option": "u4", "dominant": true, "lower_option": "l1", "exact": 30 }], "tables": "diagnosis_tables", "expect": 70 },
+    { "id": "dx_sensory_hypoaesthesia_exact45", "clause": "12.2", "fn": "computeDiagnosis", "args": [{ "diagnosis": "hypoaesthesia", "option": "hypoaesthesia", "exact": 45 }], "tables": "diagnosis_tables", "expect": 45 },
+    { "id": "dx_language_aq0", "clause": "20.4.3", "fn": "computeDiagnosis", "args": [{ "diagnosis": "wab", "score": 0 }], "tables": "diagnosis_tables", "expect": 100 }
+  ]
+}

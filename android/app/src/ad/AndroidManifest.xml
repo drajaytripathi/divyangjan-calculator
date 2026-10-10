@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- AdMob APPLICATION_ID. This is Google's official TEST app id, paired with the
+         test banner units in src/ad/.../AdSlots.java. Replace both with your own from
+         the AdMob console before publishing. Only the `ad` flavour carries this. -->
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
+    </application>
+</manifest>

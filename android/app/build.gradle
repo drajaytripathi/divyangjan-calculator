@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android { namespace 'com.divyangjan.calculator'; compileSdk 35
+ defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 4; versionName '0.6' }
+ flavorDimensions 'edition'
+ productFlavors {
+  basic { dimension 'edition'; applicationIdSuffix '.test'; versionNameSuffix '-test' }
+  ad { dimension 'edition'; applicationIdSuffix '.ad'; versionNameSuffix '-ad' }
+ }
+ // Put the version in the APK file name (e.g. divyangjan-calculator-0.4-test.apk)
+ // so every bump is visible in the delivered file, matching the About tab.
+ applicationVariants.all { variant ->
+  variant.outputs.all { output ->
+   output.outputFileName = "divyangjan-calculator-${variant.versionName}.apk"
+  }
+ }
+ androidResources { noCompress 'pdf' }
+}
+
+// Version 1 (`basic`/test) intentionally has no advertising SDK, ad views, or ad configuration.
+// The `ad` flavor is the monetised build: it adds two banner slots (top and bottom of the screen)
+// via src/ad/.../AdSlots.java and pulls in Google AdMob. Everything else is the same code.
+dependencies {
+ adImplementation 'com.google.android.gms:play-services-ads:25.5.0'
+}
