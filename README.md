@@ -17,6 +17,21 @@ It expressly **supersedes**:
 > **Section 57** of the RPwD Act, 2016. This tool is a computational aid and is
 > **not** a certificate, and not a substitute for the notified medical board.
 
+## License
+
+**Proprietary — All Rights Reserved.** Copyright (c) 2026 Dr Ajay Tripathi.
+
+This project is **not open source**. It is distributed privately under a
+proprietary "All Rights Reserved" license (see [`LICENSE`](./LICENSE)). No one
+may copy, redistribute, modify, or reuse the source, build scripts, or compiled
+app without the copyright holder's prior written permission.
+
+> Note: the underlying rules and figures come from the Government of India
+> gazette **S.O. 1338(E)** (RPwD Act, 2016). Under the Indian Copyright Act
+> 1957, official gazettes and legislation are not copyrightable, so that
+> government content remains available to everyone; this license covers only the
+> author's original implementation (engine, rules-data structure, UI, tooling).
+
 ---
 
 ## Scope of this build
@@ -231,7 +246,8 @@ Reproducible extraction tooling lives in `tools/`:
 | `grep_pages.py` | regex search reporting gazette page numbers |
 | `dump_pages.py` | print a page range, optionally grepping with context |
 | `build_app.py` | inline engine + rules into the single-file app |
-| `run_tests.py` | run both test suites |
+| `run_tests.py` | run both test suites, then auto-push a green build to GitHub |
+| `git_autopush.py` | commit all tracked changes and push to `origin` (called by `run_tests.py`) |
 
 ---
 

@@ -42,6 +42,21 @@ def main() -> int:
         return 1
     print("RESULT: all suites passed")
     print("=" * 70)
+
+    # Auto-push to GitHub after a fully green build. A push failure (offline,
+    # auth) is reported but must NOT fail an otherwise passing build+test run.
+    print()
+    print("=" * 70)
+    print("$ python tools/git_autopush.py")
+    print("=" * 70)
+    push = subprocess.run(
+        [python, str(ROOT / "tools" / "git_autopush.py")], cwd=ROOT
+    )
+    if push.returncode != 0:
+        print(
+            "\nWARNING: git auto-push did not complete. Your local commit (if any) "
+            "is safe; re-run  python tools/git_autopush.py  once back online."
+        )
     return 0
 
 
