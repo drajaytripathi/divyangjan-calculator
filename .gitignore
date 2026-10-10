@@ -15,6 +15,9 @@ package-lock.json
 # Extraction and build scratch output.
 build/
 
+# Ad-hoc test-run output captured during development.
+*_out.txt
+
 # Android build cache and machine-specific SDK path (regenerated per machine).
 android/.gradle/
 android/local.properties
