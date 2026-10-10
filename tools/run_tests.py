@@ -2,6 +2,7 @@
 
 Usage:  python tools/run_tests.py
 """
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -9,11 +10,39 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NODE = ROOT / "tools" / "node-dist" / "node-v22.23.3-win-x64" / "node.exe"
 
+BUILT_HTML = ROOT / "app" / "divyangjan-calculator.html"
+ANDROID_ASSETS = ROOT / "android" / "app" / "src" / "main" / "assets"
+
 SUITES = [
     ("engine", ROOT / "tests" / "engine.test.js"),
     ("ui", ROOT / "tests" / "ui.test.js"),
     ("golden", ROOT / "tests" / "golden.test.js"),
 ]
+
+
+def stage_app_into_android() -> int:
+    """Copy the freshly built single-file HTML into the Android assets so the
+    APK packages the CURRENT source, not a stale copy. The APK loads
+    file:///android_asset/divyangjan-calculator.html, so if this copy is old
+    the app ships old code even though src/ was updated.
+
+    Non-fatal: skipped if the android/ project is absent (e.g. a fresh clone
+    without the android folder) or if the built HTML is missing.
+    """
+    print("=" * 70)
+    print("$ stage built app HTML -> android assets")
+    print("=" * 70)
+    if not ANDROID_ASSETS.exists():
+        print("[skip] android assets dir not present; not staging the app HTML")
+        return 0
+    if not BUILT_HTML.exists():
+        print(f"[warn] built HTML missing at {BUILT_HTML}; skipping stage",
+              file=sys.stderr)
+        return 0
+    dest = ANDROID_ASSETS / "divyangjan-calculator.html"
+    shutil.copyfile(BUILT_HTML, dest)
+    print(f"[done] staged app HTML -> {dest} ({dest.stat().st_size:,} bytes)")
+    return 0
 
 
 def run(label: str, args: list[str]) -> int:
@@ -42,6 +71,10 @@ def main() -> int:
         return 1
     print("RESULT: all suites passed")
     print("=" * 70)
+
+    # Stage the freshly built HTML into the Android assets BEFORE committing, so
+    # the APK packages the current source rather than a stale copy.
+    stage_app_into_android()
 
     # Auto-push to GitHub after a fully green build. A push failure (offline,
     # auth) is reported but must NOT fail an otherwise passing build+test run.
