@@ -15,6 +15,7 @@ import com.android.billingclient.api.PendingPurchasesParams;
 import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 
 import java.util.List;
@@ -113,12 +114,17 @@ final class Billing {
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()))
                 .build();
-        client.queryProductDetailsAsync(p, (BillingResult r, List<ProductDetails> list) -> {
-            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK
-                    || list == null || list.isEmpty()) return;
-            priceText = list.get(0).getOneTimePurchaseOfferDetails() == null
-                    ? null
-                    : list.get(0).getOneTimePurchaseOfferDetails().getFormattedPrice();
+        // Billing 8 passes a QueryProductDetailsResult rather than a bare list.
+        client.queryProductDetailsAsync(p,
+                (BillingResult r, QueryProductDetailsResult result) -> {
+            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+            List<ProductDetails> list = result == null ? null
+                    : result.getProductDetailsList();
+            if (list == null || list.isEmpty()) return;
+            ProductDetails.OneTimePurchaseOfferDetails offer =
+                    list.get(0).getOneTimePurchaseOfferDetails();
+            priceText = offer == null ? null : offer.getFormattedPrice();
+            owner.onOwnership(store.owned(), priceText, pending);
         });
     }
 
@@ -158,9 +164,13 @@ final class Billing {
                         .setProductType(BillingClient.ProductType.INAPP)
                         .build()))
                 .build();
-        client.queryProductDetailsAsync(p, (BillingResult r, List<ProductDetails> list) -> {
-            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK
-                    || list == null || list.isEmpty()) return;
+        // Billing 8 passes a QueryProductDetailsResult rather than a bare list.
+        client.queryProductDetailsAsync(p,
+                (BillingResult r, QueryProductDetailsResult result) -> {
+            if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+            List<ProductDetails> list = result == null ? null
+                    : result.getProductDetailsList();
+            if (list == null || list.isEmpty()) return;
             client.launchBillingFlow(host, BillingFlowParams.newBuilder()
                     .setProductDetailsParamsList(List.of(
                             BillingFlowParams.ProductDetailsParams.newBuilder()

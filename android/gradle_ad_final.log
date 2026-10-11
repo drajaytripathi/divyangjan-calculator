@@ -1,0 +1,45 @@
+WARNING: We recommend using a newer Android Gradle plugin to use compileSdk = 35
+
+This Android Gradle plugin (8.5.2) was tested up to compileSdk = 34.
+
+You are strongly encouraged to update your project to use a newer
+Android Gradle plugin that has been tested with compileSdk = 35.
+
+If you are already using the latest version of the Android Gradle plugin,
+you may need to wait until a newer version with support for compileSdk = 35 is available.
+
+For more information refer to the compatibility table:
+https://d.android.com/r/tools/api-level-support
+
+To suppress this warning, add/update
+    android.suppressUnsupportedCompileSdk=35
+to this project's gradle.properties.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preAdDebugBuild UP-TO-DATE
+> Task :app:mergeAdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileAdDebug UP-TO-DATE
+> Task :app:checkAdDebugAarMetadata UP-TO-DATE
+> Task :app:generateAdDebugResValues UP-TO-DATE
+> Task :app:processAdDebugGoogleServices
+> Task :app:mapAdDebugSourceSetPaths
+> Task :app:generateAdDebugResources
+> Task :app:packageAdDebugResources
+> Task :app:createAdDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksAdDebug UP-TO-DATE
+> Task :app:processAdDebugMainManifest UP-TO-DATE
+> Task :app:processAdDebugManifest UP-TO-DATE
+> Task :app:processAdDebugManifestForPackage UP-TO-DATE
+> Task :app:mergeAdDebugShaders UP-TO-DATE
+> Task :app:parseAdDebugLocalResources
+> Task :app:compileAdDebugShaders NO-SOURCE
+> Task :app:generateAdDebugAssets UP-TO-DATE
+> Task :app:mergeAdDebugAssets UP-TO-DATE
+> Task :app:compressAdDebugAssets UP-TO-DATE
+> Task :app:processAdDebugJavaRes NO-SOURCE
+> Task :app:mergeAdDebugResources
+> Task :app:processAdDebugResources
+> Task :app:mergeAdDebugJavaResource
+> Task :app:checkAdDebugDuplicateClasses
+
+> Task :app:compileAdDebugJavaWithJavac FAILED
+21 actionable tasks: 10 executed, 11 up-to-date

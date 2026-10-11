@@ -28,7 +28,6 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
@@ -42,8 +41,9 @@ import java.io.OutputStream;
  * This class deliberately contains no advertising code whatsoever: the
  * `basic` edition builds an empty MainActivity subclass of it, so that APK
  * carries no ad SDK, no ad views and no ad configuration. The `ad` edition
- * provides its own MainActivity subclass that adds the banner slots on top of
- * everything here (see src/ad/java/.../MainActivity.java).
+ * provides its own MainActivity subclass; it differs only in what it knows
+ * about access (the trial clock and the Play Billing unlock), never in what
+ * it puts on the screen.
  */
 public class CalculatorActivity extends Activity {
     WebView web;
@@ -75,7 +75,7 @@ public class CalculatorActivity extends Activity {
         LinearLayout x=new LinearLayout(this); x.setOrientation(LinearLayout.VERTICAL); x.setGravity(Gravity.CENTER); x.setBackgroundColor(Color.WHITE);
         ImageView iv=new ImageView(this); iv.setImageResource(R.drawable.logo); iv.setAdjustViewBounds(true);
         x.addView(iv,new LinearLayout.LayoutParams(720,LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView t=new TextView(this); t.setText("Divyangjan Calculator\nDr Ajay tripathi\nDistrict Hospital Satna, Madhya Pradesh"); t.setTextColor(Color.rgb(27,79,156)); t.setTextSize(18); t.setGravity(Gravity.CENTER); x.addView(t);
+        TextView t=new TextView(this); t.setText("Divyangjan Calculator\nA Team Vinyasvastha Creation\nA movement for better shared future"); t.setTextColor(Color.rgb(27,79,156)); t.setTextSize(18); t.setGravity(Gravity.CENTER); x.addView(t);
         setContentView(x); h.postDelayed(this::calculator,1000);
     }
 
@@ -106,8 +106,6 @@ public class CalculatorActivity extends Activity {
         }
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-        // The About tab now carries the author and rights text, so the separate
-        // Menu button has been removed: it only held that information.
         setContentView(root);
     }
 

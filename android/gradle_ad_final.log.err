@@ -1,0 +1,22 @@
+C:\Users\draja\Documents\divyangjan-calculator\android\app\src\ad\java\com\divyangjan\calculator\Billing.java:121: error: incompatible types: incompatible parameter types in lambda expression
+                    : list.get(0).getOneTimePurchaseOfferDetails().getFormattedPrice();
+                                                                                    ^
+C:\Users\draja\Documents\divyangjan-calculator\android\app\src\ad\java\com\divyangjan\calculator\Billing.java:167: error: incompatible types: incompatible parameter types in lambda expression
+                                    .setProductDetails(list.get(0))
+                                                               ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some messages have been simplified; recompile with -Xdiags:verbose to get full output
+2 errors
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileAdDebugJavaWithJavac'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+BUILD FAILED in 48s

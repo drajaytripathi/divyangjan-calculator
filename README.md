@@ -19,7 +19,7 @@ It expressly **supersedes**:
 
 ## License
 
-**Proprietary — All Rights Reserved.** Copyright (c) 2026 Dr Ajay Tripathi.
+**Proprietary — All Rights Reserved.** Copyright (c) 2026 Vinyasvastha Foundation.
 
 This project is **not open source**. It is distributed privately under a
 proprietary "All Rights Reserved" license (see [`LICENSE`](./LICENSE)). No one

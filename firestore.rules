@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Divyangjan Calculator - trial start tracking.
+//
+// Each device has exactly one document, keyed by the SHA-256 (hex) of its
+// Settings.Secure.ANDROID_ID. The app never sends the raw ID and stores nothing
+// here but the two server timestamps. Everything not listed here is closed.
+//
+// Paste this file into the Firebase console (Firestore Database -> Rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /installs/{id} {
+
+      // Any genuine app may read its own install record (it needs to learn the
+      // original firstSeen). Listing other devices is never allowed.
+      allow get: if true;
+      allow list: if false;
+
+      // First launch only: create the record with both fields set to the server
+      // clock. firstSeen must never change afterwards.
+      allow create: if request.resource.data.keys().hasOnly(['firstSeen', 'lastSeen'])
+                    && request.resource.data.firstSeen == request.time
+                    && request.resource.data.lastSeen == request.time;
+
+      // Every later check: refresh lastSeen to now, leave firstSeen untouched.
+      allow update: if request.resource.data.keys().hasOnly(['firstSeen', 'lastSeen'])
+                    && request.resource.data.firstSeen == resource.data.firstSeen
+                    && request.resource.data.lastSeen == request.time;
+
+      // Records are never deleted by the client.
+      allow delete: if false;
+    }
+
+    // Everything else in the database stays closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
