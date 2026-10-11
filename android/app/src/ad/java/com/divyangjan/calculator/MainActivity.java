@@ -1,4 +1,4 @@
-﻿package com.divyangjan.calculator;
+package com.divyangjan.calculator;
 
 /**
  * The monetised edition's launcher activity.

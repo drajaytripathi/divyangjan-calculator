@@ -1,4 +1,10 @@
-﻿plugins { id 'com.android.application' }
+plugins {
+ id 'com.android.application'
+ // Google Services plugin: generates R.string.google_api_key etc. from
+ // google-services.json. Applied here but only usable by the `ad` variant,
+ // which is the only one with that file present.
+ id 'com.google.gms.google-services'
+}
 
 android { namespace 'com.divyangjan.calculator'; compileSdk 35
  defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 10; versionName '2.0' }
@@ -23,8 +29,8 @@ android { namespace 'com.divyangjan.calculator'; compileSdk 35
 // no extra permissions.
 
 dependencies {
- // Monetised edition only: the one-time unlock and the trial clock. Version 8.0.0
- // is the current stable release of the Billing Library.
+ // Monetised edition only: the one-time unlock. Version 8.0.0 is the current
+ // stable release of the Billing Library.
  adImplementation 'com.android.billingclient:billing:8.0.0'
 
  // Monetised edition only: the trial start date, read from the server clock. The
@@ -36,10 +42,5 @@ dependencies {
 
  // Local unit tests for the access rules, which are pure JVM code.
  testImplementation 'junit:junit:4.13.2'
-}
-
-// The Google Services plugin must only run for the monetised edition: the personal
-// one has no google-services.json and no Firebase at all.
-if (getGradle().startParameter.taskNames.any { it.toLowerCase().contains('ad') }) {
- apply plugin: 'com.google.gms.google-services'
+ adImplementation 'junit:junit:4.13.2'
 }

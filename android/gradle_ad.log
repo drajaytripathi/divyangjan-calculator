@@ -1,0 +1,41 @@
+Starting a Gradle Daemon, 8 busy Daemons could not be reused, use --status for details
+WARNING: We recommend using a newer Android Gradle plugin to use compileSdk = 35
+
+This Android Gradle plugin (8.5.2) was tested up to compileSdk = 34.
+
+You are strongly encouraged to update your project to use a newer
+Android Gradle plugin that has been tested with compileSdk = 35.
+
+If you are already using the latest version of the Android Gradle plugin,
+you may need to wait until a newer version with support for compileSdk = 35 is available.
+
+For more information refer to the compatibility table:
+https://d.android.com/r/tools/api-level-support
+
+To suppress this warning, add/update
+    android.suppressUnsupportedCompileSdk=35
+to this project's gradle.properties.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preAdDebugBuild UP-TO-DATE
+> Task :app:mergeAdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileAdDebug UP-TO-DATE
+> Task :app:generateAdDebugResValues
+> Task :app:processAdDebugGoogleServices FAILED
+> Task :app:checkAdDebugAarMetadata
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:processAdDebugGoogleServices'.
+> File google-services.json is missing. 
+  The Google Services Plugin cannot function without it. 
+  Searched locations: C:\Users\draja\Documents\divyangjan-calculator\android\app\src\ad\debug\google-services.json, C:\Users\draja\Documents\divyangjan-calculator\android\app\src\debug\ad\google-services.json, C:\Users\draja\Documents\divyangjan-calculator\android\app\src\ad\google-services.json, C:\Users\draja\Documents\divyangjan-calculator\android\app\src\debug\google-services.json, C:\Users\draja\Documents\divyangjan-calculator\android\app\src\adDebug\google-services.json, C:\Users\draja\Documents\divyangjan-calculator\android\app\google-services.json
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 14s
+4 actionable tasks: 3 executed, 1 up-to-date
