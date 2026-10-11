@@ -1,0 +1,62 @@
+﻿WARNING: We recommend using a newer Android Gradle plugin to use compileSdk = 35
+
+This Android Gradle plugin (8.5.2) was tested up to compileSdk = 34.
+
+You are strongly encouraged to update your project to use a newer
+Android Gradle plugin that has been tested with compileSdk = 35.
+
+If you are already using the latest version of the Android Gradle plugin,
+you may need to wait until a newer version with support for compileSdk = 35 is available.
+
+For more information refer to the compatibility table:
+https://d.android.com/r/tools/api-level-support
+
+To suppress this warning, add/update
+    android.suppressUnsupportedCompileSdk=35
+to this project's gradle.properties.
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preAdDebugBuild UP-TO-DATE
+> Task :app:mergeAdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateAdDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileAdDebug UP-TO-DATE
+> Task :app:checkAdDebugAarMetadata UP-TO-DATE
+> Task :app:generateAdDebugResValues UP-TO-DATE
+> Task :app:processAdDebugGoogleServices UP-TO-DATE
+> Task :app:mapAdDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateAdDebugResources UP-TO-DATE
+> Task :app:mergeAdDebugResources UP-TO-DATE
+> Task :app:packageAdDebugResources UP-TO-DATE
+> Task :app:parseAdDebugLocalResources UP-TO-DATE
+> Task :app:createAdDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksAdDebug UP-TO-DATE
+> Task :app:processAdDebugMainManifest UP-TO-DATE
+> Task :app:processAdDebugManifest UP-TO-DATE
+> Task :app:processAdDebugManifestForPackage UP-TO-DATE
+> Task :app:processAdDebugResources UP-TO-DATE
+> Task :app:compileAdDebugJavaWithJavac UP-TO-DATE
+> Task :app:mergeAdDebugShaders UP-TO-DATE
+> Task :app:compileAdDebugShaders NO-SOURCE
+> Task :app:generateAdDebugAssets UP-TO-DATE
+> Task :app:mergeAdDebugAssets UP-TO-DATE
+> Task :app:compressAdDebugAssets UP-TO-DATE
+> Task :app:processAdDebugJavaRes NO-SOURCE
+> Task :app:mergeAdDebugJavaResource UP-TO-DATE
+> Task :app:checkAdDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarAdDebugFileDependencies UP-TO-DATE
+> Task :app:mergeAdDebugStartupProfile UP-TO-DATE
+> Task :app:mergeExtDexAdDebug UP-TO-DATE
+> Task :app:mergeLibDexAdDebug UP-TO-DATE
+> Task :app:dexBuilderAdDebug UP-TO-DATE
+> Task :app:mergeProjectDexAdDebug UP-TO-DATE
+> Task :app:mergeAdDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeAdDebugNativeLibs NO-SOURCE
+> Task :app:stripAdDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningAdDebug UP-TO-DATE
+> Task :app:writeAdDebugAppMetadata UP-TO-DATE
+> Task :app:writeAdDebugSigningConfigVersions UP-TO-DATE
+> Task :app:packageAdDebug UP-TO-DATE
+> Task :app:createAdDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleAdDebug UP-TO-DATE
+
+BUILD SUCCESSFUL in 1s
+34 actionable tasks: 34 up-to-date

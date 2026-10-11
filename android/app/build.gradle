@@ -17,6 +17,9 @@ android { namespace 'com.divyangjan.calculator'; compileSdk 35
   }
  }
  androidResources { noCompress 'pdf' }
+ // AGP 8 no longer generates BuildConfig unless asked; the About tab reads the
+ // app version from it (see AppVersion.java).
+ buildFeatures { buildConfig = true }
 }
 
 // Personal (`basic`) and monetised (`ad`) builds share this file. The `ad` flavour
