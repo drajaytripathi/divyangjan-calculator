@@ -726,6 +726,11 @@ button[disabled] { opacity: .5; cursor: not-allowed; }
        percentage to push: the push row is hidden on all three. */
     var pushRow = $('push-row');
     if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about' || name === 'addinfo');
+    /* Referral, About and Additional Info compute nothing, so the Result card has
+       nothing to show there. Hide it on those three (it stays in the DOM and keeps
+       working on the tabs that do produce a percentage). */
+    var resultCard = $('result-card');
+    if (resultCard) resultCard.classList.toggle('hidden', name === 'referral' || name === 'about' || name === 'addinfo');
     /* Reset the composite-list label when leaving the diagnosis tab, so the
        new module's own default label is used for the push row. */
     if (name !== 'diagnosis') {
