@@ -1,13 +1,14 @@
-plugins { id 'com.android.application' }
+﻿plugins { id 'com.android.application' }
+
 android { namespace 'com.divyangjan.calculator'; compileSdk 35
- defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 9; versionName '1.1' }
+ defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 10; versionName '2.0' }
  flavorDimensions 'edition'
  productFlavors {
   basic { dimension 'edition'; applicationIdSuffix '.test'; versionNameSuffix '-test' }
   ad { dimension 'edition'; applicationIdSuffix '.ad'; versionNameSuffix '-ad' }
  }
- // Put the version in the APK file name (e.g. divyangjan-calculator-0.4-test.apk)
- // so every bump is visible in the delivered file, matching the About tab.
+ // Put the version in the APK file name so every bump is visible in the delivered
+ // file, matching the About tab.
  applicationVariants.all { variant ->
   variant.outputs.all { output ->
    output.outputFileName = "divyangjan-calculator-${variant.versionName}.apk"
@@ -16,9 +17,29 @@ android { namespace 'com.divyangjan.calculator'; compileSdk 35
  androidResources { noCompress 'pdf' }
 }
 
-// Version 1 (`basic`/test) intentionally has no advertising SDK, ad views, or ad configuration.
-// The `ad` flavor is the monetised build: it adds two banner slots (top and bottom of the screen)
-// via src/ad/.../AdSlots.java and pulls in Google AdMob. Everything else is the same code.
+// Personal (`basic`) and monetised (`ad`) builds share this file. The `ad` flavour
+// adds Play Billing, Firestore and App Check under its own source set; the `basic`
+// flavour has none of them, so its APK carries no Google Play or Firebase code and
+// no extra permissions.
+
 dependencies {
- adImplementation 'com.google.android.gms:play-services-ads:25.5.0'
+ // Monetised edition only: the one-time unlock and the trial clock. Version 8.0.0
+ // is the current stable release of the Billing Library.
+ adImplementation 'com.android.billingclient:billing:8.0.0'
+
+ // Monetised edition only: the trial start date, read from the server clock. The
+ // BoM keeps the Firestore and App Check versions in step.
+ adImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+ adImplementation 'com.google.firebase:firebase-firestore'
+ adImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
+ adImplementation 'com.google.firebase:firebase-appcheck-debug'
+
+ // Local unit tests for the access rules, which are pure JVM code.
+ testImplementation 'junit:junit:4.13.2'
+}
+
+// The Google Services plugin must only run for the monetised edition: the personal
+// one has no google-services.json and no Firebase at all.
+if (getGradle().startParameter.taskNames.any { it.toLowerCase().contains('ad') }) {
+ apply plugin: 'com.google.gms.google-services'
 }

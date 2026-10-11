@@ -1,10 +1,19 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- AdMob APPLICATION_ID. This is Google's official TEST app id, paired with the
-         test banner units in src/ad/.../AdSlots.java. Replace both with your own from
-         the AdMob console before publishing. Only the `ad` flavour carries this. -->
-    <application>
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
-    </application>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The monetised edition talks to Firestore and to Google Play, so it needs
+         the two normal permissions Android grants at install. There is no system
+         dialog for either and the app must not try to show one. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- The advertising ID permission was removed with AdMob. If a dependency
+         ever merges it back in, this drops it from the final manifest. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+
+    <!-- Installs Firebase App Check (Play Integrity in release, debug in debug). -->
+    <application android:name=".TrialApplication" />
 </manifest>

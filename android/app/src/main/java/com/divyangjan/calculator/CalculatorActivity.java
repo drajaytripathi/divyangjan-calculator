@@ -59,7 +59,14 @@ public class CalculatorActivity extends Activity {
 
     @Override public void onCreate(Bundle s){super.onCreate(s); showSplash();}
     @Override protected void onDestroy(){closePdf(); super.onDestroy();}
-    @Override public void onBackPressed(){ if(mode.equals("about")||mode.equals("pdf")) calculator(); else super.onBackPressed(); }
+    @Override public void onBackPressed(){ if(mode.equals("pdf")) calculator(); else super.onBackPressed(); }
+
+    /** The monetised edition re-queries Play and re-checks the trial here. */
+    @Override protected void onResume(){
+        super.onResume();
+        Licence l=licence; if(l==null) return;
+        try{ java.lang.reflect.Method m=l.getClass().getMethod("onResume"); m.invoke(l); }catch(Exception ignored){}
+    }
 
     void closePdf(){ try{if(renderer!=null) renderer.close();}catch(Exception ignored){} renderer=null; try{if(pdfFd!=null) pdfFd.close();}catch(Exception ignored){} pdfFd=null; }
 
@@ -91,24 +98,31 @@ public class CalculatorActivity extends Activity {
         // Expose Save-case to JavaScript so it writes into the user-accessible
         // Downloads folder (a plain blob: download is dropped by the WebView).
         web.addJavascriptInterface(new CaseStore(), "CaseStore");
+        // Trial / unlock state, so the page can grey out editing when read-only.
+        // The personal edition's licence answers "always full" and does nothing.
+        licence = LicenceFactory.create(this);
+        if (licence instanceof AlwaysUnlockedLicence == false) {
+            web.addJavascriptInterface(bridge = new LicenceBridge(), "Licence");
+        }
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-        Button menu=new Button(this); menu.setText("Menu  •  About  •  Know More"); menu.setOnClickListener(menuButton->menu(menuButton));
-        root.addView(menu,new LinearLayout.LayoutParams(-1,-2)); setContentView(root);
+        // The About tab now carries the author and rights text, so the separate
+        // Menu button has been removed: it only held that information.
+        setContentView(root);
     }
 
-    void menu(View anchor){
-        PopupMenu m=new PopupMenu(this,anchor);
-        m.getMenu().add("About").setOnMenuItemClickListener(i->{about();return true;});
-        m.getMenu().add("Know More").setOnMenuItemClickListener(i->{pdf();return true;});
-        m.show();
-    }
+    Licence licence;
+    LicenceBridge bridge;
 
-    void about(){
-        mode="about"; closePdf();
-        WebView w=new WebView(this);
-        w.loadDataWithBaseURL(null,"<h2>About</h2><p><b>Author:</b> Dr Ajay tripathi</p><p><b>District Hospital Satna, Madhya Pradesh</b></p><p>vinyasvastha06@gmail.com</p>","text/html","UTF-8",null);
-        setContentView(w);
+    /** Called by the licence implementation once it knows the current state. */
+    void publishState(){
+        if(bridge==null) return;
+        Licence l=licence; if(l==null) return;
+        try{
+            web.evaluateJavascript(
+                "window.divyangjanLicence && window.divyangjanLicence.onState('"+l.state().name().toLowerCase()+"',"+
+                (l.daysLeft()==null?-1:l.daysLeft())+")", null);
+        }catch(Exception ignored){}
     }
 
     void pdf(){
