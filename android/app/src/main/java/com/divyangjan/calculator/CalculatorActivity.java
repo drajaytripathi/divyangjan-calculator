@@ -1,16 +1,28 @@
 package com.divyangjan.calculator;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.pdf.PdfRenderer;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
@@ -22,6 +34,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * The shared calculator logic.
@@ -40,6 +53,9 @@ public class CalculatorActivity extends Activity {
     int page;
     float touchX;
     String mode = "splash";
+    ValueCallback<Uri[]> fileChooserCb;
+    static final int REQ_PICK = 1001;
+    static final int REQ_WRITE = 1002;
 
     @Override public void onCreate(Bundle s){super.onCreate(s); showSplash();}
     @Override protected void onDestroy(){closePdf(); super.onDestroy();}
@@ -60,7 +76,21 @@ public class CalculatorActivity extends Activity {
         mode="calculator"; closePdf();
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         if(web!=null){try{web.destroy();}catch(Exception ignored){} web=null;}
-        web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.setWebViewClient(new WebViewClient());
+        web=new WebView(this); web.getSettings().setJavaScriptEnabled(true);
+        web.setWebViewClient(new WebViewClient());
+        // Let the page's Load-case button open the real system file picker.
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p){
+                if(fileChooserCb!=null) fileChooserCb.onReceiveValue(null);
+                fileChooserCb=cb;
+                try{ startActivityForResult(p.createIntent(), REQ_PICK); }
+                catch(Exception e){ fileChooserCb=null; Toast.makeText(CalculatorActivity.this,"No file picker available",Toast.LENGTH_SHORT).show(); return false; }
+                return true;
+            }
+        });
+        // Expose Save-case to JavaScript so it writes into the user-accessible
+        // Downloads folder (a plain blob: download is dropped by the WebView).
+        web.addJavascriptInterface(new CaseStore(), "CaseStore");
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         Button menu=new Button(this); menu.setText("Menu  •  About  •  Know More"); menu.setOnClickListener(menuButton->menu(menuButton));
@@ -128,6 +158,68 @@ public class CalculatorActivity extends Activity {
             }
             return true;
         });
+    }
+
+    @Override protected void onActivityResult(int req,int res,Intent data){
+        if(req==REQ_PICK){
+            // Hand the picked file(s) back to the page's <input type=file>.
+            Uri[] uris = (res==RESULT_OK && data!=null && data.getData()!=null) ? new Uri[]{data.getData()} : null;
+            if(fileChooserCb!=null){ fileChooserCb.onReceiveValue(uris); fileChooserCb=null; }
+            return;
+        }
+        if(req==REQ_WRITE){ // legacy (<29) write-permission result: the pending save is retried by the caller.
+            super.onActivityResult(req,res,data);
+            return;
+        }
+        super.onActivityResult(req,res,data);
+    }
+
+    /**
+     * Bridge exposed to the page as `window.CaseStore`, so the Save-case button
+     * can write a case file into the user-accessible Downloads folder. The page
+     * prefers this when present and falls back to a plain download otherwise
+     * (e.g. in a desktop browser), keeping the same HTML usable in both.
+     */
+    public class CaseStore {
+        @JavascriptInterface public boolean available(){ return true; }
+
+        /** Saves JSON to Downloads and returns the absolute path written, or null on failure. */
+        @JavascriptInterface public String save(String fileName, String json){
+            try{
+                byte[] bytes = json.getBytes("UTF-8");
+                if(Build.VERSION.SDK_INT >= 29){
+                    ContentValues v=new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    ContentResolver cr=getContentResolver();
+                    Uri uri=cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
+                    if(uri==null) return null;
+                    OutputStream os=cr.openOutputStream(uri);
+                    if(os==null) return null;
+                    os.write(bytes); os.close();
+                    h.post(()->Toast.makeText(CalculatorActivity.this,"Saved to Downloads/"+fileName,Toast.LENGTH_LONG).show());
+                    return fileName;
+                }
+                // Android 6-9: needs the legacy storage permission, then write directly.
+                if(checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED){
+                    requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},REQ_WRITE);
+                    h.post(()->Toast.makeText(CalculatorActivity.this,"Allow storage access, then tap Save case again",Toast.LENGTH_LONG).show());
+                    return null;
+                }
+                File dir=Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if(!dir.exists()) dir.mkdirs();
+                File f=new File(dir,fileName);
+                FileOutputStream fos=new FileOutputStream(f);
+                fos.write(bytes); fos.close();
+                h.post(()->Toast.makeText(CalculatorActivity.this,"Saved to Downloads/"+fileName,Toast.LENGTH_LONG).show());
+                return f.getAbsolutePath();
+            }catch(Exception e){
+                final String msg=String.valueOf(e.getMessage());
+                h.post(()->Toast.makeText(CalculatorActivity.this,"Save failed: "+msg,Toast.LENGTH_LONG).show());
+                return null;
+            }
+        }
     }
 }
 

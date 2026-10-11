@@ -2666,16 +2666,32 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
     if (data.module) selectModule(data.module);
   }
 
+  function caseFileName() {
+    return 'divyangjan-case-' + new Date().toISOString().slice(0, 10) + '.json';
+  }
+
   function wireCaseButtons() {
     $('btn-save').addEventListener('click', function () {
-      var blob = new Blob([JSON.stringify(collectCase(), null, 2)], { type: 'application/json' });
+      var json = JSON.stringify(collectCase(), null, 2);
+      var name = caseFileName();
+      /* In the APK the WebView drops a blob: download, so prefer the native
+         bridge that writes into the user-accessible Downloads folder. In a
+         desktop browser (no bridge) fall back to a normal download. */
+      if (window.CaseStore && typeof window.CaseStore.save === 'function') {
+        window.CaseStore.save(name, json);
+        return;
+      }
+      var blob = new Blob([json], { type: 'application/json' });
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'divyangjan-case-' + new Date().toISOString().slice(0, 10) + '.json';
+      var url = (window.URL && typeof window.URL.createObjectURL === 'function')
+        ? window.URL.createObjectURL(blob) : null;
+      if (!url) return; // no bridge and no object-URL support: nothing sensible to do
+      a.href = url;
+      a.download = name;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(a.href);
+      window.URL.revokeObjectURL(url);
     });
     $('btn-load').addEventListener('click', function () { $('file-load').click(); });
     $('file-load').addEventListener('change', function () {

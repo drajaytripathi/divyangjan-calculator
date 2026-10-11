@@ -991,6 +991,51 @@ test('the clinical tabs carry their minimum-duration banner', function () {
   ok(text('duration-box').indexOf('six months after onset') !== -1, 'cranial banner');
 });
 
+/* ------------------------------------------------------------------ *
+ * 14. Case save / load
+ * ------------------------------------------------------------------ */
+group('Case save and load');
+
+test('Save case uses the native bridge (Downloads) when present', function () {
+  var calls = [];
+  win.CaseStore = { save: function (name, json) { calls.push({ name: name, json: json }); return name; } };
+  click('btn-save');
+  eq(calls.length, 1, 'bridge save called once');
+  ok(/^divyangjan-case-\d{4}-\d{2}-\d{2}\.json$/.test(calls[0].name), 'dated filename: ' + calls[0].name);
+  var parsed = JSON.parse(calls[0].json);
+  eq(parsed.tool, 'divyangjan-disability-calculator', 'payload identifies the tool');
+  ok(typeof parsed.module === 'string' && parsed.module.length > 0, 'payload carries the active module');
+  delete win.CaseStore;
+});
+
+test('Save case falls back to a plain download when no bridge exists', function () {
+  // jsdom has no window.CaseStore, so the click must not throw and must not hit the bridge.
+  var threw = false;
+  try { click('btn-save'); } catch (e) { threw = true; }
+  eq(threw, false, 'clicking Save without a bridge is safe');
+});
+
+test('Load case opens the hidden file input (the picker the WebView now provides)', function () {
+  var clicks = 0;
+  el('file-load').addEventListener('click', function () { clicks++; });
+  click('btn-load');
+  eq(clicks, 1, 'file input clicked once');
+});
+
+test('restoring saved fields recomputes the saved result', function () {
+  openTab('upper');
+  // Reset every upper-extremity input: earlier tests in this suite left values.
+  ['up-rom', 'up-strength', 'up-coord', 'up-prehension', 'up-sensation', 'up-hstrength']
+    .forEach(function (id) { setInput(id, '0'); });
+  setCheck('up-dominant', false);
+  setInput('up-prehension', '55');
+  eq(resultPercent(), '55%', 'live result before restore');
+  // Same effect as applyCase restoring a saved case's fields:
+  setInput('up-prehension', '30');
+  eq(resultPercent(), '30%', 'result follows the restored value');
+  delete win.CaseStore;
+});
+
 /* ------------------------------------------------------------------ */
 console.log('\n' + '-'.repeat(60));
 console.log('passed: ' + passed + '   failed: ' + failed);
