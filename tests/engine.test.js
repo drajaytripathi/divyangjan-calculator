@@ -321,6 +321,34 @@ test('cranial nerves: motor 20% each, sensory 10% each', function () {
   eq(engine.computeCranialNerves({ motor_count: 2, sensory_count: 3 }).certified_percent, 70);
 });
 
+test('cranial nerves: a per-nerve selection list is tallied, with "both" counting twice', function () {
+  var out = engine.computeCranialNerves({
+    nerves: [
+      { roman: 'III', mode: 'motor' },
+      { roman: 'VII', mode: 'both' },
+      { roman: 'VIII', mode: 'sensory' }
+    ]
+  }, { rules: rules.cranial_nerves });
+  eq(out.components.motor_count, 2, 'III + VII');
+  eq(out.components.sensory_count, 2, 'VII + VIII');
+  eq(out.certified_percent, 60, '2 x 20 + 2 x 10');
+});
+
+test('cranial nerves: the 20/10 figures are looked up in the rules pack, not assumed', function () {
+  var out = engine.computeCranialNerves({ motor_count: 1, sensory_count: 1 },
+    { rules: rules.cranial_nerves });
+  eq(rules.cranial_nerves.percent.motor, 20, 'rules motor figure');
+  eq(rules.cranial_nerves.percent.sensory, 10, 'rules sensory figure');
+  eq(out.certified_percent, 30);
+});
+
+test('cranial rules entry lists all twelve nerves once (no duplicate JSON keys)', function () {
+  var cn = rules.cranial_nerves;
+  eq(cn.nerves.length, 12, 'twelve nerves');
+  var romans = cn.nerves.map(function (n) { return n.roman; });
+  eq(romans.filter(function (r, i) { return romans.indexOf(r) !== i; }).length, 0, 'no duplicate roman numerals');
+});
+
 /* ------------------------------------------------------------------ *
  * 8. Rules-file integrity
  * ------------------------------------------------------------------ */

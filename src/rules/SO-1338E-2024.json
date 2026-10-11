@@ -1494,7 +1494,31 @@
    }
   }
  },
- "diagnosis_tables": {
+  "cranial_nerves": {
+   "label": "Cranial nerve impairment (clause 25.6)",
+   "citation": "25.6",
+   "page": 502,
+   "percent": {
+    "motor": 20,
+    "sensory": 10
+   },
+   "note": "An isolated motor cranial nerve is rated 20% for each nerve and an isolated sensory cranial nerve 10% for each nerve (p501-502, clause 25.6). Both cranial nerves of a pair count separately. A nerve that carries both motor and sensory supply (e.g. V, VII, IX, X) may be rated under both, which is why 'both' adds one motor and one sensory nerve. The result feeds the chronic-neurological composite via the combining formula. Nerve names and functions are standard anatomy; the gazette names the axis (25.6) but not each nerve. The engine looks up the 20%/10% figures here and never invents a constant.",
+   "nerves": [
+    { "roman": "I", "name": "Olfactory nerve (left)", "function": "Smell (sensory)", "default_kind": "sensory" },
+    { "roman": "II", "name": "Optic nerve (left)", "function": "Vision (sensory)", "default_kind": "sensory" },
+    { "roman": "III", "name": "Oculomotor nerve (left)", "function": "Most eye movement; pupil constriction", "default_kind": "motor" },
+    { "roman": "IV", "name": "Trochlear nerve (left)", "function": "Superior oblique eye movement", "default_kind": "motor" },
+    { "roman": "V", "name": "Trigeminal nerve (left)", "function": "Facial sensation; muscles of mastication", "default_kind": "both" },
+    { "roman": "VI", "name": "Abducens nerve (left)", "function": "Lateral rectus eye movement", "default_kind": "motor" },
+    { "roman": "VII", "name": "Facial nerve (left)", "function": "Facial expression; taste (anterior tongue)", "default_kind": "both" },
+    { "roman": "VIII", "name": "Vestibulocochlear nerve (left)", "function": "Hearing and balance (sensory)", "default_kind": "sensory" },
+    { "roman": "IX", "name": "Glossopharyngeal nerve (left)", "function": "Taste (posterior tongue); swallowing", "default_kind": "both" },
+    { "roman": "X", "name": "Vagus nerve (left)", "function": "Pharynx/larynx; parasympathetic supply", "default_kind": "both" },
+    { "roman": "XI", "name": "Accessory nerve (left)", "function": "Sternocleidomastoid and trapezius", "default_kind": "motor" },
+    { "roman": "XII", "name": "Hypoglossal nerve (left)", "function": "Tongue movement", "default_kind": "motor" }
+   ]
+  },
+  "diagnosis_tables": {
   "module_title": "Diagnosis-led assessment (25.4.x neuro; CP 15.x; SCI 13.3; lymphoedema 8.2; spine 3.3-4.8; blood 26-28; dwarfism 17.3; leprosy 16.x; acid attack 14.8; speech & language 20.3-20.4); limb function & sensory deficit 12.1-12.2",
   "order": [
    "stroke",

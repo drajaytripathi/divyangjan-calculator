@@ -48,6 +48,12 @@
   .row > * { flex: 1 1 0; min-width: 0; }
   .chk { display: flex; gap: 8px; align-items: center; margin: 10px 0; font-size: .86rem; color: var(--ink); }
   .chk input { width: auto; }
+  .cn-tbl { width: 100%; border-collapse: collapse; font-size: .84rem; margin-top: 8px; }
+  .cn-tbl th, .cn-tbl td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+  .cn-tbl thead th { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+  .cn-tbl td.cn-check, .cn-tbl td:nth-child(3), .cn-tbl td:nth-child(4) { white-space: nowrap; }
+  .cn-tbl input[type=checkbox] { width: 16px; height: 16px; }
+  .cn-sub { color: var(--muted); font-size: .76rem; margin-top: 2px; }
   button {
     font: inherit; padding: 9px 14px; border-radius: 7px; border: 1px solid var(--accent);
     background: var(--accent); color: var(--accent-ink); cursor: pointer;
@@ -435,13 +441,24 @@
       <h2>Cranial nerve impairment &mdash; clause 25.6</h2>
       <p class="meta">
         Chronic neurological conditions: an isolated motor cranial nerve is rated 20% for each nerve and an
-        isolated sensory cranial nerve 10% for each nerve. The result feeds into the composite for the
-        chronic neurological condition using the combining formula.
+        isolated sensory cranial nerve 10% for each nerve. Tick every nerve affected in this case, then choose
+        whether the deficit is motor, sensory, or both. More than one nerve can be affected; the result feeds
+        into the composite for the chronic neurological condition using the combining formula.
       </p>
-      <div class="row">
-        <div><label for="cn-motor">Isolated motor cranial nerves (count)</label><input type="number" id="cn-motor" min="0" max="12" step="1" value="0"></div>
-        <div><label for="cn-sensory">Isolated sensory cranial nerves (count)</label><input type="number" id="cn-sensory" min="0" max="12" step="1" value="0"></div>
-      </div>
+      <!-- The 12 cranial nerves are rendered from rules.cranial_nerves into
+           #cn-list by renderCranialNerves(): mark every nerve affected in this
+           case and its modality (motor 20% / sensory 10% per nerve, cl. 25.6
+           p502). More than one nerve can be affected in a single case. -->
+      <div id="cn-list"></div>
+      <!-- Hidden counts the engine reads; kept in sync from the checklist by
+           updateCranialTally(). Not shown on screen. -->
+      <input type="number" id="cn-motor" min="0" max="12" step="1" value="0" class="hidden">
+      <input type="number" id="cn-sensory" min="0" max="12" step="1" value="0" class="hidden">
+      <p class="meta">
+        Set each nerve that is affected; unaffected nerves stay &ldquo;Not affected&rdquo;.
+        Motor nerves rate 20% each, sensory nerves 10% each; a mixed nerve may be
+        rated under both. The cranial-nerve total feeds the other 25.6 axes in the composite.
+      </p>
     </section>
 
     <!-- ============ REFERRAL: psychological vs psychiatric + speech + duration ============ -->
@@ -1090,6 +1107,67 @@
     renderSpineSituation();
   }
 
+  /* ---------------- cranial nerves checklist (25.6, p501-502) ----------------
+     The 12 cranial nerves are rendered from rules.cranial_nerves as a checklist.
+     The clinician ticks each affected nerve and picks motor / sensory / both per
+     nerve; the hidden cn-motor / cn-sensory counts are then updated so the engine
+     (computeCranialNerves) is unchanged. The same roman-numeral name can appear on
+     more than one nerve (e.g. the optic nerves, II), so each nerve keeps its own
+     row and its own count. */
+  function cranialNerveList() { return RULES.cranial_nerves || {}; }
+
+  function renderCranialNerves() {
+    var host = $('cn-list');
+    if (!host) return;
+    var t = cranialNerveList();
+    var nerves = t.nerves || [];
+    if (!nerves.length) { host.innerHTML = ''; return; }
+    var rows = nerves.map(function (n) {
+      var esc = n.name.replace(/\"/g, '&quot;');
+      var mChecked = (n.default_kind === 'motor' || n.default_kind === 'both') ? ' checked' : '';
+      var sChecked = (n.default_kind === 'sensory' || n.default_kind === 'both') ? ' checked' : '';
+      var mDisabled = n.default_kind === 'sensory' ? ' disabled' : '';
+      var sDisabled = n.default_kind === 'motor' ? ' disabled' : '';
+      var key = 'cn_' + n.roman;
+      return '<tr>' +
+        '<td class="cn-check"><input type="checkbox" class="cn-affected" id="' + key + '_aff" data-nerve="' + esc + '" aria-label="Affected"></td>' +
+        '<td><strong>' + n.roman + '</strong> &mdash; ' + escHtml(n.name) +
+          (n.function ? '<div class="cn-sub">' + escHtml(n.function) + '</div>' : '') + '</td>' +
+        '<td><input type="checkbox" class="cn-motor-chk" id="' + key + '_m" data-nerve="' + esc + '"' + mChecked + mDisabled +
+          ' aria-label="Motor deficit"> Motor</td>' +
+        '<td><input type="checkbox" class="cn-sensory-chk" id="' + key + '_s" data-nerve="' + esc + '"' + sChecked + sDisabled +
+          ' aria-label="Sensory deficit"> Sensory</td>' +
+        '</tr>';
+    }).join('');
+    host.innerHTML =
+      '<table class="cn-tbl"><thead><tr>' +
+      '<th scope="col">Affected</th><th scope="col">Cranial nerve</th>' +
+      '<th scope="col">Motor (20% ea.)</th><th scope="col">Sensory (10% ea.)</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+    Array.prototype.forEach.call(host.querySelectorAll('input[type=checkbox]'), function (chk) {
+      chk.addEventListener('change', updateCranialTally);
+    });
+  }
+
+  /* Sum the ticked motor / sensory nerves into the hidden count fields the engine
+     reads, then recompute. One nerve ticked as "both" adds to motor AND sensory. */
+  function updateCranialTally() {
+    var host = $('cn-list');
+    if (host) {
+      var rows = host.querySelectorAll('tbody tr');
+      var motor = 0, sensory = 0;
+      Array.prototype.forEach.call(rows, function (tr) {
+        if (tr.querySelector('.cn-affected').checked) {
+          if (tr.querySelector('.cn-motor-chk').checked) motor++;
+          if (tr.querySelector('.cn-sensory-chk').checked) sensory++;
+        }
+      });
+      if ($('cn-motor')) $('cn-motor').value = motor;
+      if ($('cn-sensory')) $('cn-sensory').value = sensory;
+    }
+    recompute();
+  }
+
   /* Progressive disclosure for the Spine tab: the "What are you assessing?"
      picker reveals only the block that matches the chosen situation. The
      traumatic/deformity situations map to the SAME diagnosis entries that the
@@ -1198,7 +1276,13 @@
         }, { tables: RULES.spine_tables });
 
       case 'cranial':
-        return E.computeCranialNerves({ motor_count: num('cn-motor'), sensory_count: num('cn-sensory') });
+        /* The checklist tallies into the legacy count fields; the engine also
+           gets the rules entry so the 20%/10% figures are looked up, not
+           assumed (spine / diagnosis pattern). */
+        return E.computeCranialNerves({
+          motor_count: num('cn-motor'),
+          sensory_count: num('cn-sensory')
+        }, { rules: RULES.cranial_nerves });
 
       case 'diagnosis':
         return computeDiagnosisUI();
@@ -1440,6 +1524,20 @@
       renderSpineGrades();
       if (fields['sp-cp-grade'] !== undefined && $('sp-cp-grade')) $('sp-cp-grade').value = fields['sp-cp-grade'];
     }
+    if ((data.module || '') === 'cranial') {
+      renderCranialNerves();
+      // Re-render resets every checkbox; re-apply the saved per-nerve flags
+      // (cn_<ROMAN>_aff / _m / _s) then let the tally recompute the counts.
+      var t = cranialNerveList();
+      (t.nerves || []).forEach(function (n) {
+        var key = 'cn_' + n.roman;
+        ['_aff', '_m', '_s'].forEach(function (suf) {
+          var id = key + suf;
+          if (fields[id] !== undefined && $(id)) $(id).checked = !!fields[id];
+        });
+      });
+      updateCranialTally();
+    }
     if (data.module) selectModule(data.module);
   }
 
@@ -1531,6 +1629,7 @@
 
     renderDiagnosis();
     renderSpine();
+    renderCranialNerves();
     renderExperts();
     renderCertificateRules();
     renderReferral();

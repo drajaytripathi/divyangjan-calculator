@@ -36,7 +36,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var ENGINE_VERSION = '0.8';
+  var ENGINE_VERSION = '0.9';
 
   /* ------------------------------------------------------------------ *
    * Numeric helpers
@@ -538,15 +538,50 @@
 
   var CRANIAL_NERVE_PERCENT = { motor: 20, sensory: 10 };
 
-  /** Isolated motor cranial nerve 20% each; isolated sensory cranial nerve 10% each. */
-  function computeCranialNerves(input) {
+  /* Tally the selected nerves into a motor count and a sensory count.
+     Two input shapes are accepted, both gazette-faithful (cl. 25.6, p502):
+       - input.nerves:  [{ roman, mode }] where mode is 'motor' | 'sensory'
+                        | 'both'  ('both' adds one motor AND one sensory).
+       - legacy input.motor_count / input.sensory_count (kept for callers and
+         the existing tests that drive the two count boxes directly).
+     A nerve list always wins when present. */
+  function tallyCranialNerves(input, rules) {
+    var pct = (rules && rules.percent) || CRANIAL_NERVE_PERCENT;
+    var motor = 0, sensory = 0;
+    if (input.nerves && input.nerves.length) {
+      input.nerves.forEach(function (n) {
+        var mode = n && n.mode;
+        if (mode === 'motor') motor++;
+        else if (mode === 'sensory') sensory++;
+        else if (mode === 'both') { motor++; sensory++; }
+      });
+    } else {
+      motor = input.motor_count || 0;
+      sensory = input.sensory_count || 0;
+    }
+    return {
+      motor: motor,
+      sensory: sensory,
+      motorPct: pct.motor || CRANIAL_NERVE_PERCENT.motor,
+      sensoryPct: pct.sensory || CRANIAL_NERVE_PERCENT.sensory
+    };
+  }
+
+  /** Isolated motor cranial nerve 20% each; isolated sensory cranial nerve 10% each.
+      Accepts either a per-nerve selection list (input.nerves) or the legacy
+      motor_count / sensory_count pair. */
+  function computeCranialNerves(input, options) {
     input = input || {};
+    options = options || {};
+    var rules = options.rules;
     var res = newResult('chronic_neuro_cranial_nerves', 'Chronic Neurological - Cranial Nerves');
-    var motorCount = input.motor_count || 0;
-    var sensoryCount = input.sensory_count || 0;
-    var motorTotal = step(res, 'Isolated motor cranial nerves (' + motorCount + ' x 20%)', motorCount * CRANIAL_NERVE_PERCENT.motor, 'p502');
-    var sensoryTotal = step(res, 'Isolated sensory cranial nerves (' + sensoryCount + ' x 10%)', sensoryCount * CRANIAL_NERVE_PERCENT.sensory, 'p502');
-    res.components = { motor_total: motorTotal, sensory_total: sensoryTotal };
+    var t = tallyCranialNerves(input, rules);
+    var motorTotal = step(res, 'Isolated motor cranial nerves (' + t.motor + ' x ' + t.motorPct + '%)',
+      t.motor * t.motorPct, 'p502 25.6');
+    var sensoryTotal = step(res, 'Isolated sensory cranial nerves (' + t.sensory + ' x ' + t.sensoryPct + '%)',
+      t.sensory * t.sensoryPct, 'p502 25.6');
+    res.components = { motor_total: motorTotal, sensory_total: sensoryTotal,
+      motor_count: t.motor, sensory_count: t.sensory };
     return finish(res, motorTotal + sensoryTotal, input.rounding);
   }
 

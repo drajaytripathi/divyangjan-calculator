@@ -333,11 +333,31 @@ test('lower extremity: shortening beyond the first half inch adds 4% each', func
   eq(resultPercent(), '8%', '2 x 4%');
 });
 
-test('cranial nerves: motor 20% each and sensory 10% each', function () {
+test('cranial nerves: motor 20% each and sensory 10% each (tick nerves)', function () {
   openTab('cranial');
-  setInput('cn-motor', '2');
-  setInput('cn-sensory', '3');
-  eq(resultPercent(), '70%');
+  // Cranial nerves are now a 12-nerve checklist. Tick III (oculomotor, motor)
+  // and VIII (vestibulocochlear, sensory) to confirm the same 20%/10% result.
+  setCheck('cn_III_aff', true);
+  setCheck('cn_III_m', true);
+  setCheck('cn_VIII_aff', true);
+  setCheck('cn_VIII_s', true);
+  eq(el('cn-motor').value, '1', 'motor count tally');
+  eq(el('cn-sensory').value, '1', 'sensory count tally');
+  eq(resultPercent(), '30%', '20% motor + 10% sensory');
+});
+
+test('cranial nerves: multiple nerves can be selected in one case', function () {
+  openTab('cranial');
+  // Tests share one DOM: clear the checklist left by the previous cranial test.
+  ['cn_III_aff', 'cn_III_m', 'cn_VIII_aff', 'cn_VIII_s'].forEach(function (id) {
+    setCheck(id, false);
+  });
+  // A nerve left at "both" (e.g. VII facial) counts to motor AND sensory.
+  setCheck('cn_III_aff', true);
+  setCheck('cn_III_m', true);
+  setCheck('cn_VII_aff', true);
+  // VII defaults to motor+sensory: motor 20 + sensory 10, plus III motor 20 = 40 sensory 10 -> 50
+  eq(resultPercent(), '50%', 'two motor nerves (40) + one sensory (10)');
 });
 
 test('the unrounded value is always exposed alongside the certified one', function () {
