@@ -1,9 +1,12 @@
 plugins {
  id 'com.android.application'
+
+ // Add the Google services Gradle plugin
+ id 'com.google.gms.google-services'
 }
 
 android { namespace 'com.divyangjan.calculator'; compileSdk 35
- defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 12; versionName '2.2' }
+ defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 14; versionName '2.4' }
  flavorDimensions 'edition'
  productFlavors {
   basic { dimension 'edition'; applicationIdSuffix '.test'; versionNameSuffix '-test' }
@@ -34,7 +37,7 @@ dependencies {
 
  // Monetised edition only: the trial start date, read from the server clock. The
  // BoM keeps the Firestore and App Check versions in step.
- adImplementation platform('com.google.firebase:firebase-bom:33.7.0')
+ adImplementation platform('com.google.firebase:firebase-bom:35.0.0')
  adImplementation 'com.google.firebase:firebase-firestore'
  adImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
  adImplementation 'com.google.firebase:firebase-appcheck-debug'
@@ -42,14 +45,4 @@ dependencies {
  // Local unit tests for the access rules, which are pure JVM code.
  testImplementation 'junit:junit:4.13.2'
  adImplementation 'junit:junit:4.13.2'
-}
-
-// The Google Services plugin reads google-services.json and fails the build if it
-// is missing. The personal (`basic`) edition has no Firebase and no such file, and
-// the monetised (`ad`) edition only gets one once the owner creates the Firebase
-// project. So apply the plugin only when the file is actually present: both
-// editions build now, and the `ad` trial simply stays offline until the file is
-// dropped in (see SETUP_CHECKLIST.md). The file itself is never committed.
-if (file('google-services.json').exists()) {
- apply plugin: 'com.google.gms.google-services'
 }
