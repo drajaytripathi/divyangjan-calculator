@@ -243,8 +243,24 @@ test('no amputation tab or panel is rendered', function () {
   eq(el('amp-table'), null, 'amp-table');
 });
 
-test('eight tabs render: diagnosis, the five clinical modules, referral and about', function () {
-  eq(doc.querySelectorAll('#tabs button').length, 8);
+test('nine tabs render: diagnosis, the five clinical modules, referral, about and additional info', function () {
+  eq(doc.querySelectorAll('#tabs button').length, 9);
+});
+
+test('the Additional Info tab renders a click-to-open card, collapsed by default', function () {
+  openTab('addinfo');
+  ok(el('panel-addinfo'), 'additional info panel present');
+  var head = doc.querySelector('#panel-addinfo .info-head');
+  var body = el('info-traumatic-body');
+  ok(head, 'card header present');
+  eq(head.getAttribute('aria-expanded'), 'false', 'starts collapsed');
+  ok(body.classList.contains('hidden'), 'body hidden by default');
+  ok(text('panel-addinfo').indexOf('not every traumatic residual injury goes to orthopedics') !== -1, 'first card content present');
+  head.click();
+  eq(head.getAttribute('aria-expanded'), 'true', 'header marked expanded');
+  ok(!body.classList.contains('hidden'), 'body revealed on click');
+  head.click();
+  ok(body.classList.contains('hidden'), 'body hides again on second click');
 });
 
 test('the About tab shows the version and hides its own push row', function () {

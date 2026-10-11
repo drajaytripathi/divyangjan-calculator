@@ -36,7 +36,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var ENGINE_VERSION = '0.7';
+  var ENGINE_VERSION = '0.8';
 
   /* ------------------------------------------------------------------ *
    * Numeric helpers

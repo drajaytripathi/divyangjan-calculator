@@ -71,6 +71,22 @@
   #ref-experts td, #ref-cert td, #ref-body td,
   #ref-experts th, #ref-cert th, #ref-body th { overflow-wrap: anywhere; word-break: break-word; }
   #ref-experts .cit, #ref-cert .cit, #ref-body .cit { white-space: normal; }
+  /* Additional Info tab: each note is a click-to-open card. The header is a
+     full-width button (accessible, keyboard-focusable); the body is collapsed
+     with the shared .hidden class until the header is tapped. */
+  .info-card { border: 1px solid var(--line); border-radius: var(--radius); margin: 10px 0; overflow: hidden; background: var(--panel); }
+  .info-head { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; background: transparent; border: 0; border-radius: 0; padding: 11px 12px; color: var(--ink); font-weight: 600; font-size: .9rem; cursor: pointer; }
+  .info-head:hover { background: var(--bg); }
+  .info-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .info-chev { color: var(--accent); transition: transform .12s ease; flex: 0 0 auto; }
+  .info-head[aria-expanded=true] .info-chev { transform: rotate(90deg); }
+  .info-body { padding: 2px 14px 14px; }
+  .info-sub { font-weight: 600; color: var(--ink); margin: 14px 0 2px; font-size: .86rem; }
+  .info-body ul, .info-body ol { margin: 6px 0 6px 18px; font-size: .84rem; }
+  .info-body li { margin: 4px 0; }
+  .info-note { margin-top: 12px; }
+  #panel-addinfo table { table-layout: fixed; }
+  #panel-addinfo td, #panel-addinfo th { overflow-wrap: anywhere; word-break: break-word; }
   /* Refer-first alert on the diagnosis tab: same panel background as the rest
      of the app so it stays readable, with the message in red and a red accent
      border (the earlier flashing dark-red box was hard to read). */
@@ -149,6 +165,7 @@
   <button role="tab" aria-selected="false" data-panel="cranial">Cranial nerves</button>
   <button role="tab" aria-selected="false" data-panel="referral">Referral</button>
   <button role="tab" aria-selected="false" data-panel="about">About</button>
+  <button role="tab" aria-selected="false" data-panel="addinfo">Additional Info</button>
 </div>
 
 <div class="grid">
@@ -458,6 +475,57 @@
         the minimum-duration / minimum-age entry conditions are stated for the assessor to apply.
       </p>
     </section>
+
+    <!-- ============ ADDITIONAL INFO (reference notes, click-to-open cards) ============ -->
+    <section class="card hidden" id="panel-addinfo">
+      <h2>Additional Info</h2>
+      <p class="meta">Reference notes for assessors. Each note is a card &mdash; tap a card to open or close it. These are explanatory aids, not scored outputs.</p>
+
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="info-traumatic-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Which specialist certifies a traumatic residual injury?
+        </button>
+        <div class="info-body hidden" id="info-traumatic-body">
+          <p><strong>No &mdash; not every traumatic residual injury goes to orthopedics.</strong>
+          Under Gazette Notification S.O. 1338(E), the certifying specialist is fixed by the
+          <strong>anatomical system damaged and the clinical nature of the functional deficit</strong>
+          &mdash; <strong>not</strong> by whether the injury was traumatic or non-traumatic.</p>
+
+          <p class="info-sub">Residual traumatic deficits route to different specialists</p>
+          <table>
+            <thead><tr><th>Residual deficit after trauma</th><th>Gazette section &amp; clause</th><th>Certifying expert</th></tr></thead>
+            <tbody>
+              <tr><td>Post-traumatic cognitive deficit / dementia / organic personality change</td><td>Section V (Mental Illness) &middot; Section VI (25.4.11) &mdash; IDEAS scale</td><td>Psychiatrist / Clinical Psychologist</td></tr>
+              <tr><td>Post-traumatic epilepsy</td><td>Section VI (25.4.9) &mdash; by convulsion frequency</td><td>Neurologist / Medicine Physician</td></tr>
+              <tr><td>Post-traumatic cranial nerve palsy / central hemiparesis</td><td>Section VI (25.4.1, 25.6)</td><td>Neurologist / Medicine Physician</td></tr>
+              <tr><td>Post-traumatic aphasia</td><td>Section III.B (20.4, 20.5) &mdash; WAB</td><td>RCI-registered Speech-Language Pathologist <strong>and</strong> Neurologist</td></tr>
+              <tr><td>Traumatic eye injury (globe rupture, optic nerve avulsion, traumatic cataract / maculopathy)</td><td>Section II &mdash; Visual Impairment (19.3, 19.4)</td><td>Ophthalmologist</td></tr>
+              <tr><td>Traumatic temporal-bone fracture / ossicular disruption / acoustic trauma</td><td>Section III.A &mdash; Hearing Impairment (20.1, 20.5)</td><td>ENT Specialist <strong>and</strong> Audiologist</td></tr>
+              <tr><td>Traumatic facial burns / chemical trauma / disfigurement</td><td>Section I, Section G (14.8, 20.5)</td><td>Plastic Surgeon / General Surgeon / ENT Specialist</td></tr>
+              <tr><td>Blunt chest trauma &rarr; flail chest, diaphragmatic rupture, or restrictive lung disease</td><td>Section I, Section B (4.5) &mdash; chest expansion + SBC</td><td>Chest Physician / General Physician</td></tr>
+            </tbody>
+          </table>
+
+          <p class="info-sub">What truly goes to Orthopedics / PMR</p>
+          <p>An <strong>Orthopedic Surgeon</strong> (or <strong>PMR Specialist</strong>) certifies a <strong>Section I (Locomotor)</strong> traumatic injury when it results in:</p>
+          <ol>
+            <li><strong>Traumatic limb amputation</strong> &mdash; Section C, clauses 5.2 &amp; 5.3.</li>
+            <li><strong>Post-traumatic bony malunion / non-union, joint stiffness, or contracture</strong> affecting Range of Motion (ROM) and Muscle Power (MRC) in the limbs &mdash; Section A, clauses 1.2 &amp; 2.1.</li>
+            <li><strong>Traumatic vertebral fracture / dislocation and spinal cord injury (SCI)</strong> causing paresis / plegia and loss of stability &mdash; Section B, clause 3.3 and Section F, clause 13.</li>
+          </ol>
+
+          <p class="info-sub">Decision rule</p>
+          <ul>
+            <li><strong>&rarr; Orthopedician / PMR</strong> (Section I) &mdash; where the trauma causes <strong>bony, joint, limb, or mechanical-spine</strong> deficits.</li>
+            <li><strong>&rarr; Neurologist / Physician / Psychiatrist / Speech-Language Pathologist</strong> (Sections III.B, V, VI) &mdash; where the trauma causes <strong>brain, cognitive, epileptic, cranial-nerve, or language</strong> deficits.</li>
+            <li><strong>&rarr; Ophthalmologist / ENT</strong> (Sections II, III.A) &mdash; where the trauma causes <strong>sensory-organ loss (eye / ear)</strong>.</li>
+          </ul>
+
+          <p class="meta info-note">Note: Visual Impairment (Section II) and Hearing Impairment (Section III.A) are outside this tool's scored modules; this card is reference guidance only.</p>
+        </div>
+      </div>
+    </section>
   </div>
 
   <!-- ============ RESULT PANEL ============ -->
@@ -560,13 +628,13 @@
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-panel') === name));
     }
-    ['diagnosis', 'multiple', 'upper', 'lower', 'spine', 'cranial', 'referral', 'about'].forEach(function (m) {
+    ['diagnosis', 'multiple', 'upper', 'lower', 'spine', 'cranial', 'referral', 'about', 'addinfo'].forEach(function (m) {
       $('panel-' + m).classList.toggle('hidden', m !== name);
     });
     /* The composite must not feed itself, and the Referral / About tabs carry no
        percentage to push: the push row is hidden on all three. */
     var pushRow = $('push-row');
-    if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about');
+    if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about' || name === 'addinfo');
     recompute();
   }
 
@@ -1289,6 +1357,18 @@
 
     var spMethod = $('sp-cp-method');
     if (spMethod) spMethod.addEventListener('change', function () { renderSpineGrades(); recompute(); });
+
+    /* Additional Info tab: each note is a click-to-open card. Toggling only
+       reveals/hides the body and flips aria-expanded; nothing is recomputed
+       (these are reference notes, not scored inputs). */
+    Array.prototype.forEach.call(document.querySelectorAll('.info-head'), function (head) {
+      head.addEventListener('click', function () {
+        var body = $(head.getAttribute('aria-controls'));
+        if (!body) return;
+        var nowHidden = body.classList.toggle('hidden');
+        head.setAttribute('aria-expanded', String(!nowHidden));
+      });
+    });
 
     var spSitu = $('sp-situ');
     if (spSitu) spSitu.addEventListener('change', function () { renderSpineSituation(); recompute(); });
