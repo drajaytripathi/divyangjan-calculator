@@ -32,3 +32,7 @@ android/app/src/main/assets/gazette.pdf
 # app/*.html
 
 gradle_build*.log
+
+# Tooling scratch output (captured on every run_tests.py invocation)
+run_tests_out.txt
+run_tests_err.txt
