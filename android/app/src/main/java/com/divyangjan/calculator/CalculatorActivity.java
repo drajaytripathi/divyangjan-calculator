@@ -75,7 +75,7 @@ public class CalculatorActivity extends Activity {
         LinearLayout x=new LinearLayout(this); x.setOrientation(LinearLayout.VERTICAL); x.setGravity(Gravity.CENTER); x.setBackgroundColor(Color.WHITE);
         ImageView iv=new ImageView(this); iv.setImageResource(R.drawable.logo); iv.setAdjustViewBounds(true);
         x.addView(iv,new LinearLayout.LayoutParams(720,LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView t=new TextView(this); t.setText("Divyangjan Calculator\nA Team Vinyasvastha Creation\nA movement for better shared future"); t.setTextColor(Color.rgb(27,79,156)); t.setTextSize(18); t.setGravity(Gravity.CENTER); x.addView(t);
+        TextView t=new TextView(this); t.setText("Divyangjan Calculator\nA Team Vinyasvastha Foundation\nA movement for better shared future"); t.setTextColor(Color.rgb(27,79,156)); t.setTextSize(18); t.setGravity(Gravity.CENTER); x.addView(t);
         setContentView(x); h.postDelayed(this::calculator,1000);
     }
 
