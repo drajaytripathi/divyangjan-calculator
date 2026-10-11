@@ -98,6 +98,9 @@ public class CalculatorActivity extends Activity {
         // Expose Save-case to JavaScript so it writes into the user-accessible
         // Downloads folder (a plain blob: download is dropped by the WebView).
         web.addJavascriptInterface(new CaseStore(), "CaseStore");
+        // The real app version, so the About tab shows "2.2" and not the engine's
+        // version. Harmless in the personal edition: it only reads BuildConfig.
+        web.addJavascriptInterface(new AppVersion(), "AppVersion");
         // Trial / unlock state, so the page can grey out editing when read-only.
         // The personal edition's licence answers "always full" and does nothing.
         licence = LicenceFactory.create(this);
