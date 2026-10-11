@@ -58,7 +58,13 @@ group('Offline guarantees (built artifact)');
 test('no external stylesheet, script, image or font references', function () {
   eq(/<link\b/i.test(html), false, '<link> tags');
   eq(/<script[^>]*\bsrc=/i.test(html), false, 'script src');
-  eq(/<img\b/i.test(html), false, '<img> tags');
+  // Images are allowed only as self-contained data URIs (the two plexus
+  // reference charts). Any <img> that points at a file or URL would break
+  // offline use, so it must be rejected.
+  var imgs = html.match(/<img\b[^>]*>/gi) || [];
+  imgs.forEach(function (tag) {
+    eq(/\bsrc=["']data:image\//i.test(tag), true, 'non-data <img> src: ' + tag);
+  });
   eq(/@import/i.test(html), false, 'CSS @import');
 });
 
@@ -76,8 +82,11 @@ test('no resource-like URL is referenced (only provenance text may mention http)
   eq(loaded.length, 0, 'resource-like URLs: ' + JSON.stringify(loaded));
 });
 
-test('the single file stays small enough to email', function () {
-  ok(html.length < 300000, 'size is ' + html.length + ' bytes');
+test('the single file stays small enough to ship', function () {
+  // The two inlined plexus reference charts are ~600 KB; anything beyond that
+  // is runaway growth (e.g. an accidentally embedded high-res photo), which
+  // this cap is meant to catch.
+  ok(html.length < 1000000, 'size is ' + html.length + ' bytes');
 });
 
 /* ------------------------------------------------------------------ *
@@ -261,6 +270,26 @@ test('the Additional Info tab renders a click-to-open card, collapsed by default
   ok(!body.classList.contains('hidden'), 'body revealed on click');
   head.click();
   ok(body.classList.contains('hidden'), 'body hides again on second click');
+});
+
+test('the Additional Info tab shows the lumbar and brachial plexus image cards', function () {
+  openTab('addinfo');
+  // Two reference-image cards, each collapsed by default like the trauma card.
+  var lumbarHead = doc.querySelector('#panel-addinfo .info-head[aria-controls="info-lumbar-body"]');
+  var brachialHead = doc.querySelector('#panel-addinfo .info-head[aria-controls="info-brachial-body"]');
+  ok(lumbarHead, 'lumbar card header present');
+  ok(brachialHead, 'brachial card header present');
+  eq(lumbarHead.getAttribute('aria-expanded'), 'false', 'lumbar starts collapsed');
+  eq(brachialHead.getAttribute('aria-expanded'), 'false', 'brachial starts collapsed');
+  // The build inlines both JPEGs as base64 data URIs, so the app stays fully offline.
+  var lumbarImg = el('img-lumbar');
+  var brachialImg = el('img-brachial');
+  ok((lumbarImg.getAttribute('src') || '').indexOf('data:image/jpeg;base64,') === 0, 'lumbar image is an inline data URI');
+  ok((brachialImg.getAttribute('src') || '').indexOf('data:image/jpeg;base64,') === 0, 'brachial image is an inline data URI');
+  // Tapping a card reveals its image.
+  lumbarHead.click();
+  ok(!el('info-lumbar-body').classList.contains('hidden'), 'lumbar image revealed on click');
+  lumbarHead.click();
 });
 
 test('the About tab shows the version and hides its own push row', function () {

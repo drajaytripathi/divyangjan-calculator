@@ -90,6 +90,8 @@
   .info-sub { font-weight: 600; color: var(--ink); margin: 14px 0 2px; font-size: .86rem; }
   .info-body ul, .info-body ol { margin: 6px 0 6px 18px; font-size: .84rem; }
   .info-body li { margin: 4px 0; }
+.info-img { display: block; width: 100%; height: auto; margin: 8px 0 2px; border: 1px solid var(--line); border-radius: 6px; }
+.info-cap { font-size: .74rem; color: var(--muted); margin: 0 0 6px; }
   .info-note { margin-top: 12px; }
   #panel-addinfo table { table-layout: fixed; }
   #panel-addinfo td, #panel-addinfo th { overflow-wrap: anywhere; word-break: break-word; }
@@ -540,6 +542,28 @@
           </ul>
 
           <p class="meta info-note">Note: Visual Impairment (Section II) and Hearing Impairment (Section III.A) are outside this tool's scored modules; this card is reference guidance only.</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="info-lumbar-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Lumbar plexus &mdash; nerve &amp; muscle reference
+        </button>
+        <div class="info-body hidden" id="info-lumbar-body">
+          <img class="info-img" id="img-lumbar" alt="Lumbar plexus (L1-L4): nerve branches with root values and the muscles they supply" src="/*__IMG_LUMBAR__*/">
+          <p class="info-cap">Lumbar plexus (L1&ndash;L4) &mdash; branches, root values and muscle supply. Reference only, not a scored output.</p>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="info-brachial-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Brachial plexus &mdash; nerve &amp; muscle reference
+        </button>
+        <div class="info-body hidden" id="info-brachial-body">
+          <img class="info-img" id="img-brachial" alt="Brachial plexus / upper-limb nerve pathology: nerves, common injury sites and the muscles or functions they supply" src="/*__IMG_BRACHIAL__*/">
+          <p class="info-cap">Brachial plexus / upper-limb nerves &mdash; injury sites and muscle or functional supply. Reference only, not a scored output.</p>
         </div>
       </div>
     </section>
