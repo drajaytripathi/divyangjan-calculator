@@ -92,6 +92,13 @@
   .info-body li { margin: 4px 0; }
 .info-img { display: block; width: 100%; height: auto; margin: 8px 0 2px; border: 1px solid var(--line); border-radius: 6px; }
 .info-cap { font-size: .74rem; color: var(--muted); margin: 0 0 6px; }
+.dlg-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+.dlg { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; width: 100%; max-width: 420px; box-shadow: 0 8px 30px rgba(0, 0, 0, .25); }
+.dlg-title { font-weight: 700; margin: 0 0 10px; }
+.dlg input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: .95rem; }
+.dlg input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.dlg-actions button[disabled] { opacity: .5; cursor: not-allowed; }
   .info-note { margin-top: 12px; }
   #panel-addinfo table { table-layout: fixed; }
   #panel-addinfo td, #panel-addinfo th { overflow-wrap: anywhere; word-break: break-word; }
@@ -154,6 +161,20 @@
     <button class="ghost tiny" id="btn-save" type="button">Save case</button>
     <button class="ghost tiny" id="btn-load" type="button">Load case</button>
     <input type="file" id="file-load" accept="application/json" class="hidden">
+  <input type="file" id="file-load" accept="application/json" class="hidden">
+  <!-- Save-case dialog: asks for the patient name, which becomes the file name. -->
+  <div class="dlg-backdrop hidden" id="save-dlg" role="dialog" aria-modal="true" aria-labelledby="save-dlg-title">
+    <div class="dlg">
+      <p class="dlg-title" id="save-dlg-title">Save case &mdash; patient name</p>
+      <label for="save-patient">Patient name (used as the file name)</label>
+      <input type="text" id="save-patient" placeholder="e.g. Ramesh Kumar" autocomplete="off">
+      <p class="meta">The case is saved as <strong id="save-preview">Patient Name-YYYY-MM-DD.json</strong> in your Downloads folder.</p>
+      <div class="dlg-actions">
+        <button type="button" class="ghost tiny" id="save-cancel">Cancel</button>
+        <button type="button" class="tiny" id="save-confirm" disabled>Save</button>
+      </div>
+    </div>
+  </div>
   </div>
 </header>
 
@@ -2584,7 +2605,7 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
   }
 
   /* ---------------- case save / load (works from file://) ---------------- */
-  function collectCase() {
+  function collectCase(patient) {
     var fields = {};
     Array.prototype.forEach.call(document.querySelectorAll('input, select'), function (el) {
       if (!el.id || el.type === 'file') return;
@@ -2601,6 +2622,7 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
     });
     return {
       tool: 'divyangjan-disability-calculator',
+      patient_name: safeFileName(patient || ''),
       engine_version: E.ENGINE_VERSION,
       notification: RULES.notification.so_number + ' dated ' + RULES.notification.gazette_date,
       saved_at: new Date().toISOString(),
@@ -2666,32 +2688,71 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
     if (data.module) selectModule(data.module);
   }
 
-  function caseFileName() {
-    return 'divyangjan-case-' + new Date().toISOString().slice(0, 10) + '.json';
+  /* The patient name becomes the file name; characters that are illegal in
+     file names (Windows/Android) are replaced by spaces. */
+  function safeFileName(name) {
+    return String(name || '').replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function caseFileName(patient) {
+    return safeFileName(patient) + '-' + new Date().toISOString().slice(0, 10) + '.json';
+  }
+
+  function doSave(patient) {
+    var json = JSON.stringify(collectCase(patient), null, 2);
+    var name = caseFileName(patient);
+    /* In the APK the WebView drops a blob: download, so prefer the native
+       bridge that writes into the user-accessible Downloads folder. In a
+       desktop browser (no bridge) fall back to a normal download. */
+    if (window.CaseStore && typeof window.CaseStore.save === 'function') {
+      window.CaseStore.save(name, json);
+      return;
+    }
+    var blob = new Blob([json], { type: 'application/json' });
+    var a = document.createElement('a');
+    var url = (window.URL && typeof window.URL.createObjectURL === 'function')
+      ? window.URL.createObjectURL(blob) : null;
+    if (!url) return; // no bridge and no object-URL support: nothing sensible to do
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  }
+
+  function openSaveDialog() {
+    var dlg = $('save-dlg');
+    var input = $('save-patient');
+    input.value = '';
+    $('save-confirm').disabled = true;
+    $('save-preview').textContent = caseFileName('Patient Name');
+    dlg.classList.remove('hidden');
+    input.focus();
+  }
+
+  function closeSaveDialog() {
+    $('save-dlg').classList.add('hidden');
   }
 
   function wireCaseButtons() {
-    $('btn-save').addEventListener('click', function () {
-      var json = JSON.stringify(collectCase(), null, 2);
-      var name = caseFileName();
-      /* In the APK the WebView drops a blob: download, so prefer the native
-         bridge that writes into the user-accessible Downloads folder. In a
-         desktop browser (no bridge) fall back to a normal download. */
-      if (window.CaseStore && typeof window.CaseStore.save === 'function') {
-        window.CaseStore.save(name, json);
-        return;
-      }
-      var blob = new Blob([json], { type: 'application/json' });
-      var a = document.createElement('a');
-      var url = (window.URL && typeof window.URL.createObjectURL === 'function')
-        ? window.URL.createObjectURL(blob) : null;
-      if (!url) return; // no bridge and no object-URL support: nothing sensible to do
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+    $('btn-save').addEventListener('click', openSaveDialog);
+    $('save-patient').addEventListener('input', function () {
+      $('save-confirm').disabled = safeFileName(this.value).length === 0;
+    });
+    $('save-confirm').addEventListener('click', function () {
+      var patient = safeFileName($('save-patient').value);
+      if (!patient) return;
+      closeSaveDialog();
+      doSave(patient);
+    });
+    $('save-cancel').addEventListener('click', closeSaveDialog);
+    // Tapping the dimmed backdrop or pressing Escape closes the dialog.
+    $('save-dlg').addEventListener('click', function (ev) {
+      if (ev.target === this) closeSaveDialog();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !$('save-dlg').classList.contains('hidden')) closeSaveDialog();
     });
     $('btn-load').addEventListener('click', function () { $('file-load').click(); });
     $('file-load').addEventListener('change', function () {

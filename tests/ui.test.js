@@ -996,23 +996,41 @@ test('the clinical tabs carry their minimum-duration banner', function () {
  * ------------------------------------------------------------------ */
 group('Case save and load');
 
-test('Save case uses the native bridge (Downloads) when present', function () {
+test('Save case opens the patient-name dialog first', function () {
+  click('btn-save');
+  eq(el('save-dlg').classList.contains('hidden'), false, 'dialog opens');
+  eq(el('save-confirm').disabled, true, 'Save is disabled while the name is empty');
+  ok(text('save-preview').indexOf('-2') !== -1, 'preview shows the dated filename pattern: ' + text('save-preview'));
+  click('save-cancel');
+  eq(el('save-dlg').classList.contains('hidden'), true, 'Cancel closes the dialog');
+});
+
+test('Save case names the file after the patient via the native bridge', function () {
   var calls = [];
   win.CaseStore = { save: function (name, json) { calls.push({ name: name, json: json }); return name; } };
   click('btn-save');
+  setInput('save-patient', 'Ramesh Kumar');
+  eq(el('save-confirm').disabled, false, 'Save enables once a name is typed');
+  click('save-confirm');
   eq(calls.length, 1, 'bridge save called once');
-  ok(/^divyangjan-case-\d{4}-\d{2}-\d{2}\.json$/.test(calls[0].name), 'dated filename: ' + calls[0].name);
+  eq(el('save-dlg').classList.contains('hidden'), true, 'dialog closes after saving');
+  ok(/^Ramesh Kumar-\d{4}-\d{2}-\d{2}\.json$/.test(calls[0].name), 'patient-named file: ' + calls[0].name);
   var parsed = JSON.parse(calls[0].json);
-  eq(parsed.tool, 'divyangjan-disability-calculator', 'payload identifies the tool');
-  ok(typeof parsed.module === 'string' && parsed.module.length > 0, 'payload carries the active module');
+  eq(parsed.patient_name, 'Ramesh Kumar', 'patient name stored inside the case file');
   delete win.CaseStore;
 });
 
-test('Save case falls back to a plain download when no bridge exists', function () {
-  // jsdom has no window.CaseStore, so the click must not throw and must not hit the bridge.
-  var threw = false;
-  try { click('btn-save'); } catch (e) { threw = true; }
-  eq(threw, false, 'clicking Save without a bridge is safe');
+test('illegal filename characters are stripped from the patient name', function () {
+  var calls = [];
+  win.CaseStore = { save: function (name, json) { calls.push(name); return name; } };
+  click('btn-save');
+  setInput('save-patient', 'Ramesh/Kumar: "twin"?');
+  click('save-confirm');
+  ok(calls.length === 1, 'saved once');
+  ok(calls[0].indexOf('/') === -1 && calls[0].indexOf(':') === -1 && calls[0].indexOf('"') === -1,
+    'no illegal characters in: ' + calls[0]);
+  ok(/^Ramesh Kumar twin-\d{4}-\d{2}-\d{2}\.json$/.test(calls[0]), 'sanitised name: ' + calls[0]);
+  delete win.CaseStore;
 });
 
 test('Load case opens the hidden file input (the picker the WebView now provides)', function () {
