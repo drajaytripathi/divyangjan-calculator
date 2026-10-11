@@ -602,7 +602,7 @@
         <tbody></tbody>
       </table>
       <div class="row" id="push-row">
-        <div><label for="push-name">Label for the composite list</label><input type="text" id="push-name" placeholder="defaults to the current module"></div>
+        <div><label for="push-name">Label for the composite list</label><input type="text" id="push-name" placeholder="auto-filled with the diagnosis name"></div>
         <div style="flex:0 0 auto;align-self:end"><button class="ghost tiny" id="btn-push" type="button">Add result to multiple-disability list</button></div>
       </div>
     </section>
@@ -697,6 +697,11 @@
        percentage to push: the push row is hidden on all three. */
     var pushRow = $('push-row');
     if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about' || name === 'addinfo');
+    /* Reset the composite-list label when leaving the diagnosis tab, so the
+       new module's own default label is used for the push row. */
+    if (name !== 'diagnosis') {
+      $('push-name').value = defaultPushName();
+    }
     recompute();
   }
 
@@ -1701,6 +1706,7 @@
       $('dx-search').value = dxSelect.value;
       renderDiagnosis();
       recompute();
+      $('push-name').value = dxSelect.value;
     });
     $('dx-search').addEventListener('input', function () {
       /* keep the dropdown in step with the box when the typed text is a known
@@ -1711,6 +1717,8 @@
       if (dxSelect.value !== match) dxSelect.value = match;
       renderDiagnosis();
       recompute();
+      var hit = currentDiagnosis();
+      if (hit) $('push-name').value = hit.def.label;
     });
     /* Referral dropdown: choose a notified condition, render its slip. */
     fillReferralSelect();
