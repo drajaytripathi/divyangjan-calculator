@@ -21,7 +21,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
  * on a background thread with a short timeout, and any failure leaves the last
  * trusted values in place, so a hospital with poor signal gets a working app.
  */
-final class TrialLicence implements Licence, Billing.Owner {
+public final class TrialLicence implements Licence, Billing.Owner {
 
     private static final String TAG = "TrialLicence";
     private static final long DAY_MS = 24L * 60 * 60 * 1000;
@@ -37,7 +37,7 @@ final class TrialLicence implements Licence, Billing.Owner {
     private UnlockScreen screen;
     private long lastRecheck;
 
-    TrialLicence(Activity host) {
+    public TrialLicence(Activity host) {
         this(host, new TrialClock.SystemClock());
     }
 

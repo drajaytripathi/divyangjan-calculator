@@ -18,8 +18,7 @@ import android.app.Activity;
 public final class LicenceFactory {
 
     /** Class name of the monetised edition's implementation. */
-    private static final String TRIAL_CLASS =
-            "com.divyangjan.calculator.trial.TrialLicence";
+    private static final String TRIAL_CLASS = "com.divyangjan.calculator.TrialLicence";
 
     private LicenceFactory() { }
 
