@@ -109,6 +109,11 @@ public class CalculatorActivity extends Activity {
         }
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        // Bottom button: opens the official gazette PDF viewer. This used to live
+        // as "Know More" inside the Menu popup that was removed; it is now a
+        // direct button so the gazette stays reachable from the main screen.
+        Button gazette=new Button(this); gazette.setText("Official Gazette GOI"); gazette.setOnClickListener(b->pdf());
+        root.addView(gazette,new LinearLayout.LayoutParams(-1,-2));
         setContentView(root);
     }
 
