@@ -104,6 +104,12 @@
   font: 600 13px/1.35 system-ui, sans-serif; background: #fff8e1; color: #7a5200;
   border: 1px solid #f0d48a; }
 .licence-bar.read-only { background: #fdecea; color: #a3231a; border-color: #f2a9a0; cursor: pointer; }
+
+/* About-tab licence card: filled from the same state as the trial bar. */
+#about-licence .licence-about { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: #f7f9fc; }
+#about-licence .licence-about p { margin: 6px 0; }
+#about-licence .licence-about.purchased { background: #eef7ee; border-color: #b6d8b6; }
+#about-licence .licence-about code { word-break: break-all; }
 button[disabled] { opacity: .5; cursor: not-allowed; }
   .info-note { margin-top: 12px; }
   #panel-addinfo table { table-layout: fixed; }
@@ -517,6 +523,11 @@ button[disabled] { opacity: .5; cursor: not-allowed; }
       <h2>About this build</h2>
       <p class="version-badge">Version <strong id="about-version"></strong></p>
       <div id="about-meta"></div>
+
+      <!-- Licence status card: filled by window.divyangjanLicence.onState in the
+           monetised edition, or shown as the developer-edition note when no
+           licence bridge is attached (personal edition / plain web copy). -->
+      <div id="about-licence" class="hidden"></div>
 
       <p class="meta" id="about-author">
         <strong>A Team Vinyasvastha Creation &mdash; A movement for better shared future</strong><br>
@@ -2961,8 +2972,45 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
       }
     }, true);
 
+    /* ------------- About-tab licence card -------------
+       Filled from the same state as the trial bar. The monetised edition
+       receives it through onState() / a direct pull; when no bridge exists
+       (personal edition or the plain web copy) the developer note is shown. */
+    var DONATE_URL = 'https://example.org/vinyasvastha-foundation'; /* TODO: real URL */
+
+    function renderLicenceCard(state, daysElapsed, activationId) {
+      var card = document.getElementById('about-licence');
+      if (!card) return;
+      var donateLine = 'You can also donate directly to the Vinyasvastha Foundation and '
+        + 'know more about it on its website / donate page: '
+        + '<a href="' + DONATE_URL + '" target="_blank" rel="noopener">' + DONATE_URL + '</a>.';
+      if (state === 'full_purchased') {
+        card.innerHTML = '<div class="licence-about purchased">'
+          + '<p><strong>Permanently activated.</strong>'
+          + (activationId ? '<br>Activation ID: <code>' + escHtml(activationId) + '</code>' : '')
+          + '</p>'
+          + (activationId ? '<p>Quote this Activation ID to the Vinyasvastha Foundation or '
+            + 'Google Play support to identify this purchase.</p>' : '')
+          + '<p>Thank you for buying the licence. Your licence money will go as a donation '
+          + 'to the Vinyasvastha Foundation and support the various social activities done '
+          + 'by the Foundation.</p><p>' + donateLine + '</p></div>';
+      } else {
+        var elapsed = (typeof daysElapsed === 'number' && daysElapsed >= 0) ? daysElapsed : 0;
+        var head = state === 'read_only'
+          ? 'Trial finished after 45 days.'
+          : 'Days elapsed in trial licence: <strong>' + elapsed + '</strong> (of 45).';
+        card.innerHTML = '<div class="licence-about">'
+          + '<p>' + head + '</p>'
+          + '<p>Please buy the full licence within 45 days of installing the app to keep '
+          + 'using it and to support its development. Your licence money will go as a '
+          + 'donation to the Vinyasvastha Foundation and support the various social '
+          + 'activities done by the Foundation.</p><p>' + donateLine + '</p></div>';
+      }
+      card.className = '';
+    }
+
     return {
-      onState: function (state, daysLeft) {
+      onState: function (state, daysLeft, daysElapsed, activationId) {
         readOnly = (state === 'read_only');
         if (state === 'full_trial') {
           status = daysLeft >= 0 ? 'Trial: ' + daysLeft
@@ -2972,10 +3020,33 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
             ? 'Trial over - connect to the internet once, or unlock.'
             : null;
         }
+        renderLicenceCard(state, daysElapsed, activationId);
         apply();
       },
       isReadOnly: function () { return readOnly; }
     };
+  })();
+
+  /* Initial pull for the About card, so it is right even before the host
+     pushes an update. With no bridge (personal edition or plain web copy)
+     the developer-edition note is shown instead. */
+  (function () {
+    var card = document.getElementById('about-licence');
+    if (!card) return;
+    if (window.Licence && window.Licence.state) {
+      try {
+        window.divyangjanLicence.onState(
+          window.Licence.state(),
+          window.Licence.daysLeft(),
+          window.Licence.daysElapsed ? window.Licence.daysElapsed() : -1,
+          window.Licence.activationId ? window.Licence.activationId() : '');
+      } catch (e) { /* leave the card hidden */ }
+    } else {
+      card.innerHTML = '<div class="licence-about">'
+        + '<p><strong>Developer edition, permanently activated</strong> - for debugging '
+        + 'use only. Please buy the complete licence if using it otherwise.</p></div>';
+      card.className = '';
+    }
   })();
 })();
 </script>

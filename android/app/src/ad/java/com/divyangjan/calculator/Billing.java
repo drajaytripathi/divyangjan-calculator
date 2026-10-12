@@ -144,6 +144,7 @@ final class Billing {
                         int s = p.getPurchaseState();
                         if (s == Purchase.PurchaseState.PURCHASED) {
                             owned = true;
+                            saveOrderId(p);
                             acknowledge(p);
                         } else if (s == Purchase.PurchaseState.PENDING) {
                             pend = true;
@@ -185,6 +186,7 @@ final class Billing {
         for (Purchase p : ps) {
             if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
                 acknowledge(p);
+                saveOrderId(p);
                 store.setOwned(true);
                 pending = false;
                 owner.onOwnership(true, priceText, false);
@@ -204,5 +206,16 @@ final class Billing {
                         .setPurchaseToken(p.getPurchaseToken())
                         .build(),
                 ar -> { /* nothing to do: the listener already handled it */ });
+    }
+
+    /**
+     * Remembers the Play order id ("GPA....") so the About tab can show it as the
+     * Activation ID. This id is safe to display: the buyer already sees it in their
+     * Play purchase history and it grants nothing by itself, but it lets the owner
+     * or Google Play support locate the exact purchase when a licence is queried.
+     */
+    private void saveOrderId(Purchase p) {
+        String id = p.getOrderId();
+        if (id != null && !id.isEmpty()) store.setOrderId(id);
     }
 }

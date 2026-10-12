@@ -68,6 +68,21 @@ public final class TrialLicence implements Licence, Billing.Owner {
                 store.lastConfirmed(), clock.now());
     }
 
+    @Override public int daysElapsed() {
+        if (state() == Licence.State.FULL_PURCHASED) return -1;
+        long effectiveNow = Math.max(clock.now(), store.lastConfirmed());
+        long elapsed = effectiveNow - store.firstSeen();
+        if (elapsed < 0) elapsed = 0;
+        long days = elapsed / DAY_MS;
+        long maxDays = AccessRules.TRIAL_MS / DAY_MS;
+        return (int) Math.min(days, maxDays);
+    }
+
+    @Override public String activationId() {
+        String id = store.orderId();
+        return id.isEmpty() ? null : id;
+    }
+
     @Override public void openUnlock() {
         main.post(() -> {
             try { screen.show(state(), daysLeft(), billing.pending()); }

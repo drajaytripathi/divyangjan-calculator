@@ -22,6 +22,8 @@ final class TrialStore {
     static final String K_CONFIRMED = "confirmed";
     /** True once Play reports the product owned. Cached so a buyer is never locked out. */
     static final String K_OWNED = "owned";
+    /** Google Play order id of the unlock purchase; the public Activation ID. */
+    static final String K_ORDER_ID = "orderId";
 
     private final SharedPreferences p;
 
@@ -44,4 +46,9 @@ final class TrialStore {
     boolean owned() { return p.getBoolean(K_OWNED, false); }
 
     void setOwned(boolean v) { p.edit().putBoolean(K_OWNED, v).apply(); }
+
+    /** The Play order id ("GPA....") of the unlock purchase, or empty when none. */
+    String orderId() { return p.getString(K_ORDER_ID, ""); }
+
+    void setOrderId(String v) { p.edit().putString(K_ORDER_ID, v == null ? "" : v).apply(); }
 }

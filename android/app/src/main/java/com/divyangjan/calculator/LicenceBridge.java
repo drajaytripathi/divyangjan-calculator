@@ -31,6 +31,21 @@ public final class LicenceBridge {
         return d == null ? -1 : d;
     }
 
+    /** Days elapsed in the trial, or -1 when it does not apply. */
+    @JavascriptInterface
+    public int daysElapsed() {
+        Licence l = licence;
+        return l == null ? -1 : l.daysElapsed();
+    }
+
+    /** The public Play order id shown as the Activation ID, or empty. */
+    @JavascriptInterface
+    public String activationId() {
+        Licence l = licence;
+        String id = l == null ? null : l.activationId();
+        return id == null ? "" : id;
+    }
+
     @JavascriptInterface
     public boolean canEdit() {
         Licence l = licence;

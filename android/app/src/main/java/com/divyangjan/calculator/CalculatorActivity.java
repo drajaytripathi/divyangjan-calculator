@@ -106,6 +106,7 @@ public class CalculatorActivity extends Activity {
         licence = LicenceFactory.create(this);
         if (licence instanceof AlwaysUnlockedLicence == false) {
             web.addJavascriptInterface(bridge = new LicenceBridge(), "Licence");
+            bridge.attach(licence);
         }
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
@@ -125,9 +126,10 @@ public class CalculatorActivity extends Activity {
         if(bridge==null) return;
         Licence l=licence; if(l==null) return;
         try{
+            String id=l.activationId()==null?"":l.activationId().replace("\\","\\\\").replace("'","\\'");
             web.evaluateJavascript(
                 "window.divyangjanLicence && window.divyangjanLicence.onState('"+l.state().name().toLowerCase()+"',"+
-                (l.daysLeft()==null?-1:l.daysLeft())+")", null);
+                (l.daysLeft()==null?-1:l.daysLeft())+","+l.daysElapsed()+",'"+id+"')", null);
         }catch(Exception ignored){}
     }
 

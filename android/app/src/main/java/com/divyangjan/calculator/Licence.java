@@ -28,6 +28,20 @@ public interface Licence {
     /** Days of trial left, or {@code null} when the state is not a trial. */
     Integer daysLeft();
 
+    /**
+     * Days elapsed since the trial began, for the About tab's counter; {@code -1}
+     * when the concept does not apply (personal edition, or already purchased).
+     */
+    default int daysElapsed() { return -1; }
+
+    /**
+     * Public activation id of the unlock purchase (the Google Play order id),
+     * or {@code null} when there is nothing to show. Safe to display: the buyer
+     * already sees it in their Play purchase history and it grants nothing by
+     * itself, but it lets the owner or Google Play support locate the purchase.
+     */
+    default String activationId() { return null; }
+
     /** Convenience: the inverse of {@link #state()} == {@code READ_ONLY}. */
     default boolean canEdit() { return state() != State.READ_ONLY; }
 
