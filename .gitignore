@@ -33,6 +33,10 @@ android/app/src/main/assets/gazette.pdf
 
 gradle_build*.log
 
+# Any build / test-run log, anywhere in the tree (root build_app*.log,
+# run_tests*.log, and the android/ gradle & b*.log scratch logs).
+*.log
+
 # Tooling scratch output (captured on every run_tests.py invocation)
 run_tests_out.txt
 run_tests_err.txt
