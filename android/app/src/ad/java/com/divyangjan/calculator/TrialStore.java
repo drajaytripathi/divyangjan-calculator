@@ -28,58 +28,74 @@ final class TrialStore {
     static final String K_EXPIRED = "expired";
 
     private final SharedPreferences p;
-    private final java.io.File anchorFile;
+    private final java.util.List<java.io.File> anchorFiles = new java.util.ArrayList<>();
 
     TrialStore(Context c) {
         p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE);
-        // Device anchor file located in public Downloads directory (same directory used by CaseStore)
-        // This persists across uninstalls on the same device even without an internet connection.
+        // Anchor 1: Public Downloads folder
         java.io.File dl = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-        anchorFile = new java.io.File(dl, ".divyangjan_trial_anchor");
+        anchorFiles.add(new java.io.File(dl, ".divyangjan_trial_anchor"));
+
+        // Anchor 2: Public Documents folder
+        java.io.File docs = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS);
+        anchorFiles.add(new java.io.File(docs, ".divyangjan_trial_anchor"));
+
+        // Anchor 3: External media dir (persists on external card/device storage)
+        java.io.File[] mediaDirs = c.getExternalMediaDirs();
+        if (mediaDirs != null && mediaDirs.length > 0 && mediaDirs[0] != null) {
+            java.io.File parent = mediaDirs[0].getParentFile();
+            if (parent != null) {
+                anchorFiles.add(new java.io.File(parent, ".divyangjan_trial_anchor"));
+            }
+        }
+
         loadAnchorIfPresent();
     }
 
     private void loadAnchorIfPresent() {
-        if (!anchorFile.exists() || !anchorFile.canRead()) return;
-        try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(anchorFile))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                String[] parts = line.split("=", 2);
-                if (parts.length != 2) continue;
-                String k = parts[0].trim();
-                String v = parts[1].trim();
-                if (K_FIRST_SEEN.equals(k)) {
-                    long anchorFirstSeen = Long.parseLong(v);
-                    long currentFirstSeen = p.getLong(K_FIRST_SEEN, 0L);
-                    // The earlier firstSeen always wins so reinstalling cannot reset the clock
-                    if (anchorFirstSeen > 0 && (currentFirstSeen == 0L || anchorFirstSeen < currentFirstSeen)) {
-                        p.edit().putLong(K_FIRST_SEEN, anchorFirstSeen).apply();
-                    }
-                } else if (K_LAST_CONFIRMED.equals(k)) {
-                    long anchorConfirmed = Long.parseLong(v);
-                    long currentConfirmed = p.getLong(K_LAST_CONFIRMED, 0L);
-                    if (anchorConfirmed > currentConfirmed) {
-                        p.edit().putLong(K_LAST_CONFIRMED, anchorConfirmed).apply();
-                    }
-                } else if (K_EXPIRED.equals(k)) {
-                    if (Boolean.parseBoolean(v)) {
-                        p.edit().putBoolean(K_EXPIRED, true).apply();
+        for (java.io.File anchorFile : anchorFiles) {
+            if (!anchorFile.exists() || !anchorFile.canRead()) continue;
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(anchorFile))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    String[] parts = line.split("=", 2);
+                    if (parts.length != 2) continue;
+                    String k = parts[0].trim();
+                    String v = parts[1].trim();
+                    if (K_FIRST_SEEN.equals(k)) {
+                        long anchorFirstSeen = Long.parseLong(v);
+                        long currentFirstSeen = p.getLong(K_FIRST_SEEN, 0L);
+                        if (anchorFirstSeen > 0 && (currentFirstSeen == 0L || anchorFirstSeen < currentFirstSeen)) {
+                            p.edit().putLong(K_FIRST_SEEN, anchorFirstSeen).apply();
+                        }
+                    } else if (K_LAST_CONFIRMED.equals(k)) {
+                        long anchorConfirmed = Long.parseLong(v);
+                        long currentConfirmed = p.getLong(K_LAST_CONFIRMED, 0L);
+                        if (anchorConfirmed > currentConfirmed) {
+                            p.edit().putLong(K_LAST_CONFIRMED, anchorConfirmed).apply();
+                        }
+                    } else if (K_EXPIRED.equals(k)) {
+                        if (Boolean.parseBoolean(v)) {
+                            p.edit().putBoolean(K_EXPIRED, true).apply();
+                        }
                     }
                 }
-            }
-        } catch (Exception ignored) {}
+            } catch (Exception ignored) {}
+        }
     }
 
     private void saveAnchor() {
-        try {
-            java.io.File parent = anchorFile.getParentFile();
-            if (parent != null && !parent.exists()) parent.mkdirs();
-            try (java.io.FileWriter fw = new java.io.FileWriter(anchorFile)) {
-                fw.write(K_FIRST_SEEN + "=" + p.getLong(K_FIRST_SEEN, 0L) + "\n");
-                fw.write(K_LAST_CONFIRMED + "=" + p.getLong(K_LAST_CONFIRMED, 0L) + "\n");
-                fw.write(K_EXPIRED + "=" + p.getBoolean(K_EXPIRED, false) + "\n");
-            }
-        } catch (Exception ignored) {}
+        for (java.io.File anchorFile : anchorFiles) {
+            try {
+                java.io.File parent = anchorFile.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                try (java.io.FileWriter fw = new java.io.FileWriter(anchorFile)) {
+                    fw.write(K_FIRST_SEEN + "=" + p.getLong(K_FIRST_SEEN, 0L) + "\n");
+                    fw.write(K_LAST_CONFIRMED + "=" + p.getLong(K_LAST_CONFIRMED, 0L) + "\n");
+                    fw.write(K_EXPIRED + "=" + p.getBoolean(K_EXPIRED, false) + "\n");
+                }
+            } catch (Exception ignored) {}
+        }
     }
 
     long firstSeen() { return p.getLong(K_FIRST_SEEN, 0L); }
