@@ -36,8 +36,8 @@ final class InstallRecord {
 
     private static final String TAG = "InstallRecord";
 
-    /** Short on purpose: a hospital with poor signal must not wait on this. */
-    private static final long TIMEOUT_S = 6;
+    /** Generous timeout for mobile networks and initial TLS handshake. */
+    private static final long TIMEOUT_S = 15;
 
     /** A confirmed start date and the server's current time. */
     static final class Times {

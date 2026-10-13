@@ -144,12 +144,14 @@ public final class TrialLicence implements Licence, Billing.Owner {
                 store.setConfirmed(true);
                 // Reconcile: the earlier of the provisional and server dates
                 // stands, so days worked offline are never charged twice.
-                store.setFirstSeen(rules.reconcileFirstSeen(
-                        store.firstSeen(), t.firstSeenMs));
-                store.setLastConfirmed(rules.advanceConfirmed(
-                        store.lastConfirmed(), t.lastSeenMs));
+                long effectiveFirst = rules.reconcileFirstSeen(store.firstSeen(), t.firstSeenMs);
+                store.setFirstSeen(effectiveFirst);
+                long effectiveLast = rules.advanceConfirmed(store.lastConfirmed(), t.lastSeenMs);
+                store.setLastConfirmed(effectiveLast);
 
-                if (t.lastSeenMs - t.firstSeenMs >= AccessRules.TRIAL_MS) {
+                // If either server elapsed time OR current time against server firstSeen exceeds 45 days, expire permanently
+                if ((t.lastSeenMs - effectiveFirst >= AccessRules.TRIAL_MS) ||
+                    (clock.now() - effectiveFirst >= AccessRules.TRIAL_MS)) {
                     store.setExpired(true);
                 }
 
