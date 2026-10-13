@@ -112,8 +112,8 @@
 #about-licence .licence-about code { word-break: break-all; }
 button[disabled] { opacity: .5; cursor: not-allowed; }
   .info-note { margin-top: 12px; }
-  #panel-addinfo table { table-layout: fixed; }
-  #panel-addinfo td, #panel-addinfo th { overflow-wrap: anywhere; word-break: break-word; }
+  #panel-addinfo table, #panel-eye table, #panel-ear table { table-layout: fixed; }
+  #panel-addinfo td, #panel-addinfo th, #panel-eye td, #panel-eye th, #panel-ear td, #panel-ear th { overflow-wrap: anywhere; word-break: break-word; }
   /* Refer-first alert on the diagnosis tab: same panel background as the rest
      of the app so it stays readable, with the message in red and a red accent
      border (the earlier flashing dark-red box was hard to read). */
@@ -210,6 +210,8 @@ button[disabled] { opacity: .5; cursor: not-allowed; }
   <button role="tab" aria-selected="false" data-panel="multiple">Multiple disability</button>
   <button role="tab" aria-selected="false" data-panel="referral">Referral</button>
   <button role="tab" aria-selected="false" data-panel="addinfo">Additional Info</button>
+  <button role="tab" aria-selected="false" data-panel="eye">Eye (§19)</button>
+  <button role="tab" aria-selected="false" data-panel="ear">Ear (§20)</button>
   <button role="tab" aria-selected="false" data-panel="about">About</button>
 </div>
 
@@ -623,6 +625,301 @@ button[disabled] { opacity: .5; cursor: not-allowed; }
         </div>
       </div>
     </section>
+
+    <!-- ============ EYE — Section II Visual Impairment (§19, p483-484) ============ -->
+    <section class="card hidden" id="panel-eye">
+      <h2>Eye — Visual Impairment Reference</h2>
+      <p class="meta">Section II of S.O. 1338(E) dtd 12-03-2024 (pp.&nbsp;483–484). Reference cards only — not a scoring module. The Ophthalmologist reads the gazette tables and determines the percentage; this app presents the data as a quick aide-mémoire.</p>
+
+      <!-- Card 1: Conditions + Nature of Certificate -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="eye-cert-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          19.1 &amp; 19.2 — Eligible conditions &amp; Nature of certificate (p483)
+        </button>
+        <div class="info-body hidden" id="eye-cert-body">
+          <p><strong>19.1 Definition (p483):</strong> Visual impairment means:</p>
+          <ol>
+            <li>Visual acuity of less than 6/18, or less than 3/60 with best possible correction, <strong>or</strong></li>
+            <li>Limitation of field of vision subtending an angle of less than 40° up to 10° in the better eye.</li>
+          </ol>
+          <p><strong>19.2 Nature of certificate (p483):</strong></p>
+          <ul>
+            <li>Certificate shall be issued <strong>only for permanent disability</strong>.</li>
+            <li>Permanently disabled persons whose condition may change in future should be <em>reassessed</em>.</li>
+            <li><strong>Temporary disability certificate</strong> may be issued <em>only</em> when the visual disability is due to <strong>cataract</strong> or <strong>CSCR (Central serous chorioretinopathy)</strong>.</li>
+          </ul>
+          <p class="meta info-note">Clause: §19.1–19.2, p483. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Table No-1 -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="eye-table1-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Table No-1 — % Impairment → Disability category (p483)
+        </button>
+        <div class="info-body hidden" id="eye-table1-body">
+          <p>Once the percentage is read from Matrix Table No-2 (visual acuity) or Matrix Table No-3 (field of vision), the disability <em>category</em> is:</p>
+          <table>
+            <thead><tr><th>% Impairment</th><th>Disability category</th></tr></thead>
+            <tbody>
+              <tr><td>0%</td><td>0 (No disability)</td></tr>
+              <tr><td>10%</td><td>0 (No disability — below 40% certification threshold)</td></tr>
+              <tr><td>20%</td><td>Category I</td></tr>
+              <tr><td>30%</td><td>Category II — One-eyed person</td></tr>
+              <tr><td>40%</td><td>Category IIIa — Low vision</td></tr>
+              <tr><td>50%</td><td>Category IIIb — Low vision</td></tr>
+              <tr><td>60%</td><td>Category IIIc — Low vision</td></tr>
+              <tr><td>70%</td><td>Category IIId — Low vision</td></tr>
+              <tr><td>80%</td><td>Category IIIe — Low vision</td></tr>
+              <tr><td>90%</td><td>Category IVa — Blindness</td></tr>
+              <tr><td>100%</td><td>Category IVb — Blindness</td></tr>
+            </tbody>
+          </table>
+          <p class="meta info-note">Source: Table No-1, §19.3, p483. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Matrix Table No-2 — BCVA grid -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="eye-matrix2-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Matrix Table No-2 — Best Corrected Visual Acuity (BCVA) grid (p483-484)
+        </button>
+        <div class="info-body hidden" id="eye-matrix2-body">
+          <p>Read across the <strong>Better eye BCVA (row)</strong> and down the <strong>Worse eye BCVA (column)</strong>. The cell value is the <em>% impairment</em>. All assessments done after <strong>best possible correction</strong> (medical, surgical, or spectacles).</p>
+          <p class="meta">Gazette colour coding: Yellow = Right eye is better eye; Brown = Left eye is better eye. Use whichever eye has better acuity as the row.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Better eye \ Worse eye</th>
+                <th>6/6–6/18</th>
+                <th>6/24</th>
+                <th>6/36</th>
+                <th>6/60</th>
+                <th>3/60</th>
+                <th>2/60</th>
+                <th>1/60</th>
+                <th>HMCF–PL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>6/6–6/18</td><td>0%</td><td>10%</td><td>10%</td><td>10%</td><td>20%</td><td>30%</td><td>30%</td><td>30%</td></tr>
+              <tr><td>6/24</td>     <td>10%</td><td>40%</td><td>40%</td><td>40%</td><td>50%</td><td>60%</td><td>60%</td><td>60%</td></tr>
+              <tr><td>6/36</td>     <td>10%</td><td>40%</td><td>40%</td><td>40%</td><td>50%</td><td>60%</td><td>60%</td><td>60%</td></tr>
+              <tr><td>6/60</td>     <td>10%</td><td>40%</td><td>40%</td><td>40%</td><td>50%</td><td>60%</td><td>60%</td><td>60%</td></tr>
+              <tr><td>3/60</td>     <td>20%</td><td>50%</td><td>50%</td><td>50%</td><td>70%</td><td>80%</td><td>80%</td><td>80%</td></tr>
+              <tr><td>2/60</td>     <td>30%</td><td>60%</td><td>60%</td><td>60%</td><td>80%</td><td>90%</td><td>90%</td><td>90%</td></tr>
+              <tr><td>1/60</td>     <td>30%</td><td>60%</td><td>60%</td><td>60%</td><td>80%</td><td>90%</td><td>90%</td><td>90%</td></tr>
+              <tr><td>HMCF–PL</td> <td>30%</td><td>60%</td><td>60%</td><td>60%</td><td>80%</td><td>90%</td><td>90%</td><td>100%</td></tr>
+            </tbody>
+          </table>
+          <p class="meta info-note">HMCF = Hand Movement Close to Face; PL = Perception of Light. Source: Matrix Table No-2, §19.3, p483–484. [S.O. 1338(E)]</p>
+          <p class="meta info-note"><strong>Note (§19.3, p483):</strong> If responses are variable or inconsistent with previous records or clinical findings, a permanent disability certificate should <em>not</em> be issued — further investigations required. For a partial line read, take the line below for visual acuity.</p>
+        </div>
+      </div>
+
+      <!-- Card 4: Matrix Table No-3 — Field of Vision grid -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="eye-matrix3-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          Matrix Table No-3 — Field of Vision grid (p484)
+        </button>
+        <div class="info-body hidden" id="eye-matrix3-body">
+          <p>Used when visual field restriction is the primary deficit. Read across the <strong>Better eye field (row)</strong> and down the <strong>Worse eye field (column)</strong>. Only the <strong>better eye fields</strong> are taken into account for determining the percentage (gazette note, p484).</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Better eye \ Worse eye</th>
+                <th>&lt;40° to 20°</th>
+                <th>&lt;20° to 10°</th>
+                <th>&lt;10°</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>&lt;40° to 20°</td><td>40%</td><td>50%</td><td>60%</td></tr>
+              <tr><td>&lt;20° to 10°</td><td>50%</td><td>70%</td><td>80%</td></tr>
+              <tr><td>&lt;10°</td>        <td>60%</td><td>80%</td><td>100%</td></tr>
+            </tbody>
+          </table>
+          <p class="meta info-note">Source: Matrix Table No-3, §19.3, p484. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 5: 19.4 Medical Authority -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="eye-authority-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          19.4 — Medical Authority (board composition) (p484)
+        </button>
+        <div class="info-body hidden" id="eye-authority-body">
+          <p>The Medical Superintendent / CMO / Civil Surgeon (or equivalent authority notified by State Government) heads the board. The certification medical authority comprises:</p>
+          <ol>
+            <li>Medical Superintendent / CMO / Civil Surgeon (or equivalent — compulsorily a Government Doctor)</li>
+            <li>Ophthalmologist</li>
+            <li>Ophthalmologist / Optometrist* / Ophthalmic Assistant* <em>(*4-year degree from a recognised university)</em></li>
+          </ol>
+          <p class="meta info-note">Note: Where specialist shortage causes huge pendency, the chairperson may include qualified private practitioners as board members. Clause: §19.4, p484. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EAR — Section III.A Hearing Impairment (§20.1-20.2, p485-486) ============ -->
+    <section class="card hidden" id="panel-ear">
+      <h2>Ear — Hearing Impairment Reference</h2>
+      <p class="meta">Section III.A of S.O. 1338(E) dtd 12-03-2024 (pp.&nbsp;485–486). Reference cards only — not a scoring module. The ENT Specialist / Audiologist reads the gazette tables; this app presents the data as a quick aide-mémoire.</p>
+
+      <!-- Card 1: Definitions -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-def-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.1.1 — Definitions: Deaf vs Hard of Hearing (p485)
+        </button>
+        <div class="info-body hidden" id="ear-def-body">
+          <table>
+            <thead><tr><th>Category</th><th>Definition</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Deaf</strong></td><td>Persons having <strong>70 dB or more</strong> hearing loss in speech frequencies in both ears. (§20.1.1(a))</td></tr>
+              <tr><td><strong>Hard of Hearing</strong></td><td>Persons having <strong>60 dB to 70 dB</strong> hearing loss in speech frequencies in both ears. (§20.1.1(b))</td></tr>
+            </tbody>
+          </table>
+          <p class="meta info-note">Clause: §20.1.1, p485. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Conditions for certificate -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-conditions-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.1.2 — Conditions for issuing a Hearing Disability Certificate (p485)
+        </button>
+        <div class="info-body hidden" id="ear-conditions-body">
+          <ol type="a">
+            <li><strong>Sensorineural Hearing Loss</strong> — eligible for certificate.</li>
+            <li><strong>Permanent / irreversible mixed hearing loss</strong> (e.g. congenital malformations of external and middle ear, otosclerosis, ossicular chain discontinuity, chronic otitis media etc.) — assessment only if <em>no improvement</em> after <strong>6 months of completion of medical-surgical treatment / use of appropriate assistive devices</strong>.</li>
+            <li><strong>Permanent / irreversible conductive hearing loss</strong> (same conditions as above) — assessment only if <em>no improvement</em> after <strong>6 months of completion of medical-surgical treatment / use of appropriate assistive devices</strong>.</li>
+          </ol>
+          <p class="meta info-note">Minimum duration: 6 months post completion of treatment / assistives — §20.1.2(b)(c), p485. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 3: ACT measurement guidelines -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-act-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.2.1 — Measuring Air Conduction Thresholds (ACT) (p485)
+        </button>
+        <div class="info-body hidden" id="ear-act-body">
+          <ol type="a">
+            <li>ACT measured using <strong>standard Pure Tone Audiometry (PTA)</strong> by an Audiologist for Right Ear and Left Ear separately.</li>
+            <li>If ACT is non-reliable: Immittance, Speech audiometry, ABR / ASSR recommended. Use Tone Burst / Frequency-specific Chirp evoked ABR and/or ASSR to estimate thresholds at <strong>500 Hz, 1000 Hz, 2000 Hz and 4000 Hz</strong> for each ear separately.</li>
+            <li>Children aged <strong>3–5 years</strong>: Conditioned Pure Tone Audiometry / Visual Reinforcement Audiometry (VRA). ABR / ASSR may be used for infants and young children.</li>
+          </ol>
+          <p class="meta info-note">Whenever there is no response at any frequency, ACT is to be considered as <strong>95 dB</strong>. Clause: §20.2.1, p485. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 4: Hearing PTA ready-reckoner table -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-pta-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.2.2(a) — Monaural % Hearing Disability — PTA Ready Reckoner (p485-486)
+        </button>
+        <div class="info-body hidden" id="ear-pta-body">
+          <p><strong>Step 1:</strong> Calculate Pure Tone Average (PTA) of ACT at 500 Hz, 1000 Hz, 2000 Hz and 4000 Hz for each ear separately. No-response → use 95 dB.</p>
+          <p><strong>Step 2:</strong> Read monaural % from the ready reckoner (apply separately for Right Ear and Left Ear).</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Monaural PTA (dB)</th><th>% Disability</th>
+                <th>Monaural PTA (dB)</th><th>% Disability</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>0–25</td><td>0%</td>  <td>61</td><td>41.71%</td></tr>
+              <tr><td>26</td><td>1%</td>    <td>62</td><td>43.42%</td></tr>
+              <tr><td>27</td><td>1%</td>    <td>63</td><td>45.13%</td></tr>
+              <tr><td>28</td><td>1%</td>    <td>64</td><td>46.84%</td></tr>
+              <tr><td>29</td><td>1%</td>    <td>65</td><td>48.55%</td></tr>
+              <tr><td>30</td><td>1%</td>    <td>66</td><td>50.26%</td></tr>
+              <tr><td>31</td><td>1%</td>    <td>67</td><td>51.97%</td></tr>
+              <tr><td>32</td><td>1%</td>    <td>68</td><td>53.68%</td></tr>
+              <tr><td>33</td><td>1%</td>    <td>69</td><td>55.39%</td></tr>
+              <tr><td>34</td><td>2%</td>    <td>70</td><td>57.10%</td></tr>
+              <tr><td>35</td><td>3%</td>    <td>71</td><td>58.81%</td></tr>
+              <tr><td>36</td><td>4%</td>    <td>72</td><td>60.52%</td></tr>
+              <tr><td>37</td><td>5%</td>    <td>73</td><td>62.23%</td></tr>
+              <tr><td>38</td><td>6%</td>    <td>74</td><td>63.94%</td></tr>
+              <tr><td>39</td><td>7%</td>    <td>75</td><td>65.65%</td></tr>
+              <tr><td>40</td><td>8%</td>    <td>76</td><td>67.36%</td></tr>
+              <tr><td>41</td><td>9%</td>    <td>77</td><td>69.07%</td></tr>
+              <tr><td>42</td><td>10%</td>   <td>78</td><td>70.78%</td></tr>
+              <tr><td>43</td><td>11%</td>   <td>79</td><td>72.49%</td></tr>
+              <tr><td>44</td><td>12%</td>   <td>80</td><td>74.20%</td></tr>
+              <tr><td>45</td><td>13%</td>   <td>81</td><td>75.91%</td></tr>
+              <tr><td>46</td><td>14%</td>   <td>82</td><td>77.62%</td></tr>
+              <tr><td>47</td><td>15%</td>   <td>83</td><td>79.33%</td></tr>
+              <tr><td>48</td><td>16%</td>   <td>84</td><td>81.04%</td></tr>
+              <tr><td>49</td><td>17%</td>   <td>85</td><td>82.75%</td></tr>
+              <tr><td>50</td><td>18%</td>   <td>86</td><td>84.46%</td></tr>
+              <tr><td>51</td><td>19%</td>   <td>87</td><td>86.17%</td></tr>
+              <tr><td>52</td><td>20%</td>   <td>88</td><td>87.88%</td></tr>
+              <tr><td>53</td><td>21%</td>   <td>89</td><td>89.59%</td></tr>
+              <tr><td>54</td><td>22%</td>   <td>90</td><td>91.30%</td></tr>
+              <tr><td>55</td><td>23%</td>   <td>91</td><td>93.01%</td></tr>
+              <tr><td>56</td><td>24%</td>   <td>92</td><td>94.72%</td></tr>
+              <tr><td>57</td><td>25%</td>   <td>93</td><td>96.43%</td></tr>
+              <tr><td>58</td><td>26%</td>   <td>94</td><td>98.14%</td></tr>
+              <tr><td>59</td><td>27%</td>   <td>95</td><td>100%</td></tr>
+              <tr><td>60</td><td>40%</td>   <td>&gt;95</td><td>100%</td></tr>
+            </tbody>
+          </table>
+          <p class="meta info-note">Source: §20.2.2(a)(ii), p485–486. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 5: Binaural (composite) formula -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-binaural-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.2.2(b) — Binaural (composite) % formula (p486)
+        </button>
+        <div class="info-body hidden" id="ear-binaural-body">
+          <p>After reading the monaural % for each ear from the ready reckoner above:</p>
+          <p style="font-size:1.05em; font-weight:bold; text-align:center; padding:8px 0;">
+            % Hearing Disability = ( Better-ear% &times; 5 + Poorer-ear% ) &divide; 6
+          </p>
+          <p><strong>Example:</strong> Right ear = 57.10% (70 dB), Left ear = 91.30% (90 dB).<br>
+          Better ear = Right (57.10%), Poorer ear = Left (91.30%).<br>
+          Composite = (57.10 &times; 5 + 91.30) &divide; 6 = 376.80 &divide; 6 &asymp; <strong>62.80%</strong></p>
+          <p class="meta info-note">Clause: §20.2.2(b), p486. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+
+      <!-- Card 6: Medical Authority -->
+      <div class="info-card">
+        <button class="info-head" type="button" aria-expanded="false" aria-controls="ear-authority-body">
+          <span class="info-chev" aria-hidden="true">&#9656;</span>
+          20.5 — Medical Authority (board composition) (p488)
+        </button>
+        <div class="info-body hidden" id="ear-authority-body">
+          <p>The Medical Superintendent / CMO / Civil Surgeon (or equivalent authority notified by State Government) heads the certification board. The board comprises:</p>
+          <ol>
+            <li>Medical Superintendent / CMO / Civil Surgeon (or equivalent — compulsorily a Government Doctor)</li>
+            <li>ENT Specialist</li>
+            <li>Audiologist / Speech Language Pathologist / Audiometric Assistant (<strong>must be BASLP or equivalent — RCI recognised</strong>)</li>
+          </ol>
+          <p><strong>Additional mandatory board members:</strong></p>
+          <ul>
+            <li>For <strong>Dysarthria, Apraxia of Speech, and Aphasia</strong> — <em>Neurologist / Paediatric Neurologist</em> shall be included in the board.</li>
+            <li>For <strong>Maxillofacial anomalies</strong> causing speech disability — <em>Plastic Surgeon / Oral-Maxillofacial Surgeon / Paediatric Surgeon</em> shall be included in the board.</li>
+          </ul>
+          <p class="meta info-note">Note: Where specialist shortage causes huge pendency, the chairperson may include qualified private practitioners as board members. Clause: §20.5, p488. [S.O. 1338(E)]</p>
+        </div>
+      </div>
+    </section>
+
   </div>
 
   <!-- ============ RESULT PANEL ============ -->
@@ -1831,18 +2128,18 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].setAttribute('aria-selected', String(tabs[i].getAttribute('data-panel') === name));
     }
-    ['diagnosis', 'multiple', 'upper', 'lower', 'spine', 'cranial', 'referral', 'about', 'addinfo'].forEach(function (m) {
+    ['diagnosis', 'multiple', 'upper', 'lower', 'spine', 'cranial', 'referral', 'about', 'addinfo', 'eye', 'ear'].forEach(function (m) {
       $('panel-' + m).classList.toggle('hidden', m !== name);
     });
     /* The composite must not feed itself, and the Referral / About tabs carry no
        percentage to push: the push row is hidden on all three. */
     var pushRow = $('push-row');
-    if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about' || name === 'addinfo');
+    if (pushRow) pushRow.classList.toggle('hidden', name === 'multiple' || name === 'referral' || name === 'about' || name === 'addinfo' || name === 'eye' || name === 'ear');
     /* Referral, About and Additional Info compute nothing, so the Result card has
        nothing to show there. Hide it on those three (it stays in the DOM and keeps
        working on the tabs that do produce a percentage). */
     var resultCard = $('result-card');
-    if (resultCard) resultCard.classList.toggle('hidden', name === 'referral' || name === 'about' || name === 'addinfo');
+    if (resultCard) resultCard.classList.toggle('hidden', name === 'referral' || name === 'about' || name === 'addinfo' || name === 'eye' || name === 'ear');
     /* Reset the composite-list label when leaving the diagnosis tab, so the
        new module's own default label is used for the push row. */
     if (name !== 'diagnosis') {

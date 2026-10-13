@@ -1,4 +1,4 @@
-﻿/*!
+/*!
  * UI tests: load the ACTUAL built single-file app in a DOM and drive it the way
  * a clinician would, then assert the rendered numbers.
  *
@@ -252,8 +252,46 @@ test('no amputation tab or panel is rendered', function () {
   eq(el('amp-table'), null, 'amp-table');
 });
 
-test('nine tabs render: diagnosis, the five clinical modules, referral, about and additional info', function () {
-  eq(doc.querySelectorAll('#tabs button').length, 9);
+test('eleven tabs render: diagnosis, five clinical modules, referral, addinfo, eye, ear, about', function () {
+  eq(doc.querySelectorAll('#tabs button').length, 11);
+});
+
+test('the Eye tab renders reference cards, collapsed by default, and hides result card', function () {
+  openTab('eye');
+  ok(el('panel-eye'), 'eye panel present');
+  var head = doc.querySelector('#panel-eye .info-head');
+  var body = el('eye-cert-body');
+  ok(head, 'eye card header present');
+  eq(head.getAttribute('aria-expanded'), 'false', 'starts collapsed');
+  ok(body.classList.contains('hidden'), 'body hidden by default');
+  ok(text('panel-eye').indexOf('Section II of S.O. 1338(E)') !== -1, 'eye gazette citation present');
+  ok(text('panel-eye').indexOf('Matrix Table No-2') !== -1, 'Matrix Table No-2 present');
+  head.click();
+  eq(head.getAttribute('aria-expanded'), 'true', 'header expanded on click');
+  ok(!body.classList.contains('hidden'), 'body visible on click');
+  head.click();
+  ok(body.classList.contains('hidden'), 'body hides again');
+  ok(el('push-row').classList.contains('hidden'), 'push row hidden on eye tab');
+  ok(el('result-card').classList.contains('hidden'), 'result card hidden on eye tab');
+});
+
+test('the Ear tab renders reference cards, collapsed by default, and hides result card', function () {
+  openTab('ear');
+  ok(el('panel-ear'), 'ear panel present');
+  var head = doc.querySelector('#panel-ear .info-head');
+  var body = el('ear-def-body');
+  ok(head, 'ear card header present');
+  eq(head.getAttribute('aria-expanded'), 'false', 'starts collapsed');
+  ok(body.classList.contains('hidden'), 'body hidden by default');
+  ok(text('panel-ear').indexOf('Section III.A of S.O. 1338(E)') !== -1, 'ear gazette citation present');
+  ok(text('panel-ear').indexOf('Monaural PTA') !== -1, 'PTA ready reckoner present');
+  head.click();
+  eq(head.getAttribute('aria-expanded'), 'true', 'header expanded on click');
+  ok(!body.classList.contains('hidden'), 'body visible on click');
+  head.click();
+  ok(body.classList.contains('hidden'), 'body hides again');
+  ok(el('push-row').classList.contains('hidden'), 'push row hidden on ear tab');
+  ok(el('result-card').classList.contains('hidden'), 'result card hidden on ear tab');
 });
 
 test('the Additional Info tab renders a click-to-open card, collapsed by default', function () {
