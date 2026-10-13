@@ -85,20 +85,23 @@ public final class TrialLicence implements Licence, Billing.Owner {
 
     @Override public void openUnlock() {
         main.post(() -> {
+            // Mark the host so the system back gesture AND the unlock screen's
+            // own Back button return to the calculator instead of closing the app.
+            if (host instanceof CalculatorActivity) ((CalculatorActivity) host).enterUnlockMode();
             try { screen.show(state(), daysLeft(), billing.pending()); }
             catch (Exception e) { Log.w(TAG, "cannot open unlock screen", e); }
         });
     }
 
     /** Called by the host when the app returns to the foreground. */
-    void onResume() {
+    @Override public void onResume() {
         billing.onResume();
         long now = clock.now();
         if (now - lastRecheck >= RECHECK_MS) recheck();
     }
 
     /** Called by the host when the activity is destroyed. */
-    void onDestroy() {
+    @Override public void onDestroy() {
         billing = null;
     }
 

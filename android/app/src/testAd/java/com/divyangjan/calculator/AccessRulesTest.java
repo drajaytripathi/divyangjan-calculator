@@ -58,9 +58,10 @@ public class AccessRulesTest {
 
     @Test public void confirmedClockBackwardsKeepsCountGoing() {
         // Once day 46 is confirmed, the app counts from there even if the clock
-        // is rewound further.
+        // is rewound further. (firstSeen is day 0: a confirmed time can never
+        // precede the trial start, so lastConfirmed >= firstSeen always holds.)
         assertEquals(Licence.State.READ_ONLY,
-                r.state(false, true, START + 60 * DAY, START + 46 * DAY, START + 20 * DAY));
+                r.state(false, true, START, START + 46 * DAY, START + 20 * DAY));
     }
 
     @Test public void firstLaunchOfflineAllowsSevenDaysOfWork() {

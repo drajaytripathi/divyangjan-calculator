@@ -59,16 +59,20 @@ public class CalculatorActivity extends Activity {
 
     @Override public void onCreate(Bundle s){super.onCreate(s); showSplash();}
     @Override protected void onDestroy(){closePdf(); super.onDestroy();}
-    @Override public void onBackPressed(){ if(mode.equals("pdf")) calculator(); else super.onBackPressed(); }
+    @Override public void onBackPressed(){ if(mode.equals("pdf")||mode.equals("unlock")) calculator(); else super.onBackPressed(); }
 
     /** The monetised edition re-queries Play and re-checks the trial here. */
     @Override protected void onResume(){
         super.onResume();
         Licence l=licence; if(l==null) return;
-        try{ java.lang.reflect.Method m=l.getClass().getMethod("onResume"); m.invoke(l); }catch(Exception ignored){}
+        l.onResume();
     }
 
-    void closePdf(){ try{if(renderer!=null) renderer.close();}catch(Exception ignored){} renderer=null; try{if(pdfFd!=null) pdfFd.close();}catch(Exception ignored){} pdfFd=null; }
+    void closePdf(){
+        try{if(renderer!=null) renderer.close();}catch(Exception ignored){} renderer=null;
+        try{if(pdfFd!=null) pdfFd.close();}catch(Exception ignored){} pdfFd=null;
+        try{if(pageBitmap!=null&&!pageBitmap.isRecycled()) pageBitmap.recycle();}catch(Exception ignored){} pageBitmap=null;
+    }
 
     void showSplash(){
         mode="splash";
@@ -133,6 +137,14 @@ public class CalculatorActivity extends Activity {
         }catch(Exception ignored){}
     }
 
+    /**
+     * Called by the monetised edition's licence right before the unlock screen
+     * replaces the content view. Marking the mode makes Back - the hardware
+     * button, the back gesture, and the screen's own Back button - return to
+     * the calculator instead of closing the app.
+     */
+    void enterUnlockMode(){ mode="unlock"; }
+
     void pdf(){
         mode="pdf";
         try{openPdf(); }catch(Exception e){Toast.makeText(this,"Unable to open gazette: "+e.getMessage(),Toast.LENGTH_LONG).show(); calculator();}
@@ -151,26 +163,44 @@ public class CalculatorActivity extends Activity {
     }
 
     ParcelFileDescriptor openSeekablePdfFd(String assetName) throws Exception{
+        // The gazette is ~70 MB; copying it from the APK to the cache on every
+        // open froze the app for seconds. Copy it once, then reuse the cache.
         File out=new File(getCacheDir(),"gazette.pdf");
-        InputStream in=getAssets().open(assetName);
-        FileOutputStream fos=new FileOutputStream(out);
-        byte[] buf=new byte[65536];
-        int n;
-        while((n=in.read(buf))>0) fos.write(buf,0,n);
-        fos.close(); in.close();
+        if(!out.exists()||out.length()==0){
+            File tmp=new File(getCacheDir(),"gazette.pdf.tmp");
+            InputStream in=getAssets().open(assetName);
+            FileOutputStream fos=new FileOutputStream(tmp);
+            byte[] buf=new byte[65536];
+            int n;
+            while((n=in.read(buf))>0) fos.write(buf,0,n);
+            fos.close(); in.close();
+            if(!tmp.renameTo(out)){ tmp.delete(); throw new java.io.IOException("could not stage gazette.pdf"); }
+        }
         return ParcelFileDescriptor.open(out, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
+    Bitmap pageBitmap;
+
     void showPage(ImageView v,TextView bar){
-        PdfRenderer.Page p=renderer.openPage(page);
-        int width=Math.min(p.getWidth()*2,2048);
-        int height=(int)(p.getHeight()*((float)width/p.getWidth()));
-        Bitmap b=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
-        b.eraseColor(Color.WHITE);
-        p.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-        p.close();
-        v.setImageBitmap(b);
+        final PdfRenderer.Page p=renderer.openPage(page);
+        final int width=Math.min(p.getWidth()*2,2048);
+        final int height=(int)(p.getHeight()*((float)width/p.getWidth()));
         bar.setText(" Gazette  •  Page "+(page+1)+" / "+renderer.getPageCount());
+        // Render off the main thread so fast swipes cannot ANR, and recycle the
+        // previous bitmap before replacing it so memory cannot pile up.
+        new Thread(()->{
+            Bitmap b=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+            b.eraseColor(Color.WHITE);
+            p.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            p.close();
+            h.post(()->{
+                if(renderer==null){ b.recycle(); return; } // screen closed meanwhile
+                Bitmap old=pageBitmap;
+                pageBitmap=b;
+                v.setImageBitmap(b);
+                if(old!=null&&!old.isRecycled()) old.recycle();
+            });
+        },"pdf-page").start();
         v.setOnTouchListener((view,event)->{
             if(event.getAction()==MotionEvent.ACTION_DOWN) touchX=event.getX();
             else if(event.getAction()==MotionEvent.ACTION_UP){

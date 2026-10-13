@@ -53,4 +53,14 @@ public interface Licence {
      * worth saying (i.e. the user owns the unlock and needs no reminders).
      */
     String statusLine();
+
+    /**
+     * Called when the host activity resumes: refresh anything time-sensitive
+     * (the monetised edition re-queries Play and re-checks the trial here).
+     * The personal edition does nothing.
+     */
+    default void onResume() { }
+
+    /** Called when the host activity is destroyed: release anything held. */
+    default void onDestroy() { }
 }

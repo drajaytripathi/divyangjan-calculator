@@ -1,28 +1,36 @@
 plugins {
- id 'com.android.application'
+  id 'com.android.application'
 
- // Add the Google services Gradle plugin
- id 'com.google.gms.google-services'
+  // Add the Google services Gradle plugin
+  id 'com.google.gms.google-services'
 }
 
-android { namespace 'com.divyangjan.calculator'; compileSdk 35
- defaultConfig { applicationId 'com.divyangjan.calculator'; minSdk 24; targetSdk 35; versionCode 16; versionName '2.6' }
- flavorDimensions 'edition'
- productFlavors {
-  basic { dimension 'edition'; applicationIdSuffix '.test'; versionNameSuffix '-test' }
-  ad { dimension 'edition'; applicationIdSuffix '.ad'; versionNameSuffix '-ad' }
- }
- // Put the version in the APK file name so every bump is visible in the delivered
- // file, matching the About tab.
- applicationVariants.all { variant ->
-  variant.outputs.all { output ->
-   output.outputFileName = "divyangjan-calculator-${variant.versionName}.apk"
+android {
+  namespace 'com.divyangjan.calculator'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'com.divyangjan.calculator'
+    minSdk 24
+    targetSdk 35
+    versionCode 17
+    versionName '2.7'
   }
- }
- androidResources { noCompress 'pdf' }
- // AGP 8 no longer generates BuildConfig unless asked; the About tab reads the
- // app version from it (see AppVersion.java).
- buildFeatures { buildConfig = true }
+  flavorDimensions 'edition'
+  productFlavors {
+    basic { dimension 'edition'; applicationIdSuffix '.test'; versionNameSuffix '-test' }
+    ad { dimension 'edition'; applicationIdSuffix '.ad'; versionNameSuffix '-ad' }
+  }
+  // Put the version in the APK file name so every bump is visible in the delivered
+  // file, matching the About tab.
+  applicationVariants.all { variant ->
+    variant.outputs.all { output ->
+      output.outputFileName = "divyangjan-calculator-${variant.versionName}.apk"
+    }
+  }
+  androidResources { noCompress 'pdf' }
+  // AGP 8 no longer generates BuildConfig unless asked; the About tab reads the
+  // app version from it (see AppVersion.java).
+  buildFeatures { buildConfig = true }
 }
 
 // Personal (`basic`) and monetised (`ad`) builds share this file. The `ad` flavour
@@ -31,18 +39,24 @@ android { namespace 'com.divyangjan.calculator'; compileSdk 35
 // no extra permissions.
 
 dependencies {
- // Monetised edition only: the one-time unlock. Version 8.0.0 is the current
- // stable release of the Billing Library.
- adImplementation 'com.android.billingclient:billing:8.0.0'
+  // Monetised edition only: the one-time unlock. Version 8.0.0 is the current
+  // stable release of the Billing Library.
+  adImplementation 'com.android.billingclient:billing:8.0.0'
 
- // Monetised edition only: the trial start date, read from the server clock. The
- // BoM keeps the Firestore and App Check versions in step.
- adImplementation platform('com.google.firebase:firebase-bom:35.0.0')
- adImplementation 'com.google.firebase:firebase-firestore'
- adImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
- adImplementation 'com.google.firebase:firebase-appcheck-debug'
+  // Monetised edition only: the trial start date, read from the server clock. The
+  // BoM keeps the Firestore and App Check versions in step.
+  adImplementation platform('com.google.firebase:firebase-bom:35.0.0')
+  // Firestore 27.0.0's POM mistakenly declares junit:junit (and its hamcrest dep)
+  // on its RUNTIME classpath, so it lands in users' phones. dependencyInsight
+  // confirms the path is firebase-firestore -> junit directly, not via Truth.
+  // Strip both. App code uses neither; unit tests get junit via testImplementation.
+  adImplementation('com.google.firebase:firebase-firestore') {
+    exclude group: 'junit', module: 'junit'
+    exclude group: 'org.hamcrest', module: 'hamcrest-core'
+  }
+  adImplementation 'com.google.firebase:firebase-appcheck-playintegrity'
+  adImplementation 'com.google.firebase:firebase-appcheck-debug'
 
- // Local unit tests for the access rules, which are pure JVM code.
- testImplementation 'junit:junit:4.13.2'
- adImplementation 'junit:junit:4.13.2'
+  // Local unit tests for the access rules, which are pure JVM code.
+  testImplementation 'junit:junit:4.13.2'
 }
