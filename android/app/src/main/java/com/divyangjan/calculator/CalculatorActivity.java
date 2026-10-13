@@ -28,8 +28,11 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
@@ -159,12 +162,55 @@ public class CalculatorActivity extends Activity {
         closePdf();
         pdfFd=openSeekablePdfFd("gazette.pdf");
         renderer=new PdfRenderer(pdfFd);
+        final int total=renderer.getPageCount();
         LinearLayout x=new LinearLayout(this); x.setOrientation(LinearLayout.VERTICAL);
-        TextView bar=new TextView(this); x.addView(bar);
-        PdfPageView v=new PdfPageView(this);
+        final TextView bar=new TextView(this); x.addView(bar);
+        final PdfPageView v=new PdfPageView(this);
         x.addView(v,new LinearLayout.LayoutParams(-1,0,1));
-        Button back=new Button(this); back.setText("Back"); back.setOnClickListener(ignored->calculator()); x.addView(back);
-        setContentView(x); page=0; showPage(v,bar);
+
+        // Navigation row: a page slider (scrub through 867 pages fast) + a jump
+        // button (type an exact page number) + Back. Slider is 0-based; page is too.
+        LinearLayout nav=new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL);
+        final SeekBar slider=new SeekBar(this);
+        slider.setMax(total-1);
+        slider.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        nav.addView(slider);
+        Button jump=new Button(this); jump.setText("Go to"); jump.setOnClickListener(b->promptPage(total,v,bar,slider)); nav.addView(jump);
+        Button back=new Button(this); back.setText("Back"); back.setOnClickListener(ignored->calculator()); nav.addView(back);
+        x.addView(nav);
+
+        // Slider driven by the user jumps directly; programmatic changes (from a
+        // swipe, or a jump) update the slider without re-entering this handler.
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar s,int val,boolean fromUser){
+                if(fromUser){ page=val; showPage(v,bar,slider); }
+            }
+            @Override public void onStartTrackingTouch(SeekBar s){}
+            @Override public void onStopTrackingTouch(SeekBar s){}
+        });
+
+        setContentView(x); page=0; showPage(v,bar,slider);
+    }
+
+    /** Number-entry dialog to jump straight to a page (1-based for humans). */
+    void promptPage(final int total,final PdfPageView v,final TextView bar,final SeekBar slider){
+        final EditText input=new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("1 - "+total);
+        new AlertDialog.Builder(this)
+            .setTitle("Go to page")
+            .setView(input)
+            .setPositiveButton("Go",(d,w)->{
+                String s=input.getText().toString().trim();
+                if(s.isEmpty()) return;
+                try{
+                    int n=Integer.parseInt(s);
+                    if(n<1) n=1; if(n>total) n=total;
+                    page=n-1; showPage(v,bar,slider);
+                }catch(NumberFormatException ignored){}
+            })
+            .setNegativeButton("Cancel",null)
+            .show();
     }
 
     ParcelFileDescriptor openSeekablePdfFd(String assetName) throws Exception{
@@ -186,11 +232,14 @@ public class CalculatorActivity extends Activity {
 
     Bitmap pageBitmap;
 
-    void showPage(PdfPageView v,TextView bar){
+    void showPage(PdfPageView v,TextView bar,final SeekBar slider){
         final PdfRenderer.Page p=renderer.openPage(page);
         final int width=Math.min(p.getWidth()*2,2048);
         final int height=(int)(p.getHeight()*((float)width/p.getWidth()));
         bar.setText(" Gazette  •  Page "+(page+1)+" / "+renderer.getPageCount());
+        // Keep the slider in step with the page shown (covers swipe, jump, and
+        // programmatic changes; the user-drag path is guarded in the listener).
+        if(slider!=null) slider.setProgress(page);
         // Render off the main thread so fast swipes cannot ANR, and recycle the
         // previous bitmap before replacing it so memory cannot pile up.
         new Thread(()->{
@@ -209,10 +258,10 @@ public class CalculatorActivity extends Activity {
         // Page-turn gestures live inside the zoomable view; wire them here so the
         // activity keeps ownership of the current page index.
         final int count=renderer.getPageCount();
-        v.pageRight=()->{ if(page<count-1){ page++; showPage(v,bar); } };
-        v.pageLeft =()->{ if(page>0){ page--; showPage(v,bar); } };
-        v.pageDown =()->{ if(page<count-1){ page++; showPage(v,bar); } };
-        v.pageUp   =()->{ if(page>0){ page--; showPage(v,bar); } };
+        v.pageRight=()->{ if(page<count-1){ page++; showPage(v,bar,slider); } };
+        v.pageLeft =()->{ if(page>0){ page--; showPage(v,bar,slider); } };
+        v.pageDown =()->{ if(page<count-1){ page++; showPage(v,bar,slider); } };
+        v.pageUp   =()->{ if(page>0){ page--; showPage(v,bar,slider); } };
     }
 
     /**
