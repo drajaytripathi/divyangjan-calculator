@@ -59,12 +59,16 @@ public final class TrialLicence implements Licence, Billing.Owner {
     }
 
     @Override public Licence.State state() {
-        return rules.state(store.owned(), store.confirmed(),
+        Licence.State s = rules.state(store.owned(), store.confirmed(), store.expired(),
                 store.firstSeen(), store.lastConfirmed(), clock.now());
+        if (s == Licence.State.READ_ONLY && !store.expired()) {
+            store.setExpired(true);
+        }
+        return s;
     }
 
     @Override public Integer daysLeft() {
-        return rules.daysLeft(store.owned(), store.firstSeen(),
+        return rules.daysLeft(store.owned(), store.expired(), store.firstSeen(),
                 store.lastConfirmed(), clock.now());
     }
 
@@ -144,7 +148,17 @@ public final class TrialLicence implements Licence, Billing.Owner {
                         store.firstSeen(), t.firstSeenMs));
                 store.setLastConfirmed(rules.advanceConfirmed(
                         store.lastConfirmed(), t.lastSeenMs));
-                main.post(this::publish);
+
+                if (t.lastSeenMs - t.firstSeenMs >= AccessRules.TRIAL_MS) {
+                    store.setExpired(true);
+                }
+
+                main.post(() -> {
+                    publish();
+                    if (!store.owned() && state() == Licence.State.READ_ONLY) {
+                        openUnlock();
+                    }
+                });
             } catch (Exception e) {
                 Log.w(TAG, "recheck failed; continuing with stored values", e);
             }

@@ -42,7 +42,14 @@ public final class AccessRules {
     /** Which of the three states the app is in right now. */
     public Licence.State state(boolean owned, boolean confirmed,
                                long firstSeenMs, long lastConfirmedMs, long nowMs) {
+        return state(owned, confirmed, false, firstSeenMs, lastConfirmedMs, nowMs);
+    }
+
+    /** Which of the three states the app is in right now, taking into account any permanent expiry. */
+    public Licence.State state(boolean owned, boolean confirmed, boolean expired,
+                               long firstSeenMs, long lastConfirmedMs, long nowMs) {
         if (owned) return Licence.State.FULL_PURCHASED;
+        if (expired) return Licence.State.READ_ONLY;
 
         // A clock set backwards must never re-open a finished trial: the count is
         // always taken from the newest confirmed time.
@@ -61,7 +68,13 @@ public final class AccessRules {
     /** Days of trial left, clamped at zero; {@code null} once the trial is over. */
     public Integer daysLeft(boolean owned, long firstSeenMs,
                             long lastConfirmedMs, long nowMs) {
+        return daysLeft(owned, false, firstSeenMs, lastConfirmedMs, nowMs);
+    }
+
+    public Integer daysLeft(boolean owned, boolean expired, long firstSeenMs,
+                            long lastConfirmedMs, long nowMs) {
         if (owned) return null;
+        if (expired) return 0;
         long effectiveNow = Math.max(nowMs, lastConfirmedMs);
         long left = trialMs - (effectiveNow - firstSeenMs);
         if (left <= 0) return 0;

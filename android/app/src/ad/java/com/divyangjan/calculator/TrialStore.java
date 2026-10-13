@@ -24,6 +24,8 @@ final class TrialStore {
     static final String K_OWNED = "owned";
     /** Google Play order id of the unlock purchase; the public Activation ID. */
     static final String K_ORDER_ID = "orderId";
+    /** True once the 45-day trial has ever expired. Irreversible except by purchase. */
+    static final String K_EXPIRED = "expired";
 
     private final SharedPreferences p;
 
@@ -46,6 +48,10 @@ final class TrialStore {
     boolean owned() { return p.getBoolean(K_OWNED, false); }
 
     void setOwned(boolean v) { p.edit().putBoolean(K_OWNED, v).apply(); }
+
+    boolean expired() { return p.getBoolean(K_EXPIRED, false); }
+
+    void setExpired(boolean v) { p.edit().putBoolean(K_EXPIRED, v).apply(); }
 
     /** The Play order id ("GPA....") of the unlock purchase, or empty when none. */
     String orderId() { return p.getString(K_ORDER_ID, ""); }

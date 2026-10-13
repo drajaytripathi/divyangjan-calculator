@@ -88,6 +88,14 @@ public class AccessRulesTest {
         assertEquals(START + 5 * DAY, r.advanceConfirmed(START, START + 5 * DAY));
     }
 
+    @Test public void expiredFlagPreventsTrialReactivation() {
+        // Even if dates or clock are rewound completely back to day 0, an expired flag keeps it READ_ONLY.
+        assertEquals(Licence.State.READ_ONLY,
+                r.state(false, true, true, START, START, START));
+        assertEquals(Integer.valueOf(0),
+                r.daysLeft(false, true, START, START, START));
+    }
+
     @Test public void anOwnedUserSkipsAllOfIt() {
         assertFalse(r.readOnly(true, false, START, START, START + 500 * DAY));
         assertTrue(r.state(true, false, START, START, START).equals(Licence.State.FULL_PURCHASED));

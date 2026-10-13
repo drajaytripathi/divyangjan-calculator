@@ -67,7 +67,18 @@ public class CalculatorActivity extends Activity {
 
     @Override public void onCreate(Bundle s){super.onCreate(s); showSplash();}
     @Override protected void onDestroy(){closePdf(); super.onDestroy();}
-    @Override public void onBackPressed(){ if(mode.equals("pdf")||mode.equals("unlock")) calculator(); else super.onBackPressed(); }
+    @Override public void onBackPressed(){
+        if(mode.equals("pdf")) { calculator(); }
+        else if(mode.equals("unlock")) {
+            if(licence != null && !licence.canEdit()) {
+                // Trial expired and not purchased: compulsory unlock page, cannot back out
+                moveTaskToBack(true);
+            } else {
+                calculator();
+            }
+        }
+        else super.onBackPressed();
+    }
 
     /** The monetised edition re-queries Play and re-checks the trial here. */
     @Override protected void onResume(){
@@ -119,6 +130,10 @@ public class CalculatorActivity extends Activity {
         if (licence instanceof AlwaysUnlockedLicence == false) {
             web.addJavascriptInterface(bridge = new LicenceBridge(), "Licence");
             bridge.attach(licence);
+            if (!licence.canEdit()) {
+                licence.openUnlock();
+                return;
+            }
         }
         web.loadUrl("file:///android_asset/divyangjan-calculator.html");
         root.addView(web,new LinearLayout.LayoutParams(-1,0,1));

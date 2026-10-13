@@ -94,9 +94,13 @@ final class UnlockScreen {
                         + "your trial start date once and to handle the Google Play "
                         + "purchase.", 13, false));
 
-        Button back = button("Back");
-        back.setOnClickListener(v -> host.onBackPressed());
-        box.addView(back, block());
+        // When the trial is expired (READ_ONLY), the unlock screen is compulsory
+        // and cannot be backed out of until unlocked. Show "Back" only if still in trial or purchased.
+        if (state != Licence.State.READ_ONLY) {
+            Button back = button("Back");
+            back.setOnClickListener(v -> host.onBackPressed());
+            box.addView(back, block());
+        }
 
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         host.setContentView(root);
