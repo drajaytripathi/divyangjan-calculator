@@ -30,6 +30,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.content.Context;
+import android.graphics.Matrix;
+import android.graphics.drawable.Drawable;
+import android.view.GestureDetector;
+import android.view.ScaleGestureDetector;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -156,7 +161,7 @@ public class CalculatorActivity extends Activity {
         renderer=new PdfRenderer(pdfFd);
         LinearLayout x=new LinearLayout(this); x.setOrientation(LinearLayout.VERTICAL);
         TextView bar=new TextView(this); x.addView(bar);
-        ImageView v=new ImageView(this); v.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        PdfPageView v=new PdfPageView(this);
         x.addView(v,new LinearLayout.LayoutParams(-1,0,1));
         Button back=new Button(this); back.setText("Back"); back.setOnClickListener(ignored->calculator()); x.addView(back);
         setContentView(x); page=0; showPage(v,bar);
@@ -181,7 +186,7 @@ public class CalculatorActivity extends Activity {
 
     Bitmap pageBitmap;
 
-    void showPage(ImageView v,TextView bar){
+    void showPage(PdfPageView v,TextView bar){
         final PdfRenderer.Page p=renderer.openPage(page);
         final int width=Math.min(p.getWidth()*2,2048);
         final int height=(int)(p.getHeight()*((float)width/p.getWidth()));
@@ -197,19 +202,141 @@ public class CalculatorActivity extends Activity {
                 if(renderer==null){ b.recycle(); return; } // screen closed meanwhile
                 Bitmap old=pageBitmap;
                 pageBitmap=b;
-                v.setImageBitmap(b);
+                v.setImageBitmap(b);   // resets zoom to fit-centre for the new page
                 if(old!=null&&!old.isRecycled()) old.recycle();
             });
         },"pdf-page").start();
-        v.setOnTouchListener((view,event)->{
-            if(event.getAction()==MotionEvent.ACTION_DOWN) touchX=event.getX();
-            else if(event.getAction()==MotionEvent.ACTION_UP){
-                float dx=event.getX()-touchX;
-                if(dx<-80&&page<renderer.getPageCount()-1){page++;showPage(v,bar);}
-                else if(dx>80&&page>0){page--;showPage(v,bar);}
+        // Page-turn gestures live inside the zoomable view; wire them here so the
+        // activity keeps ownership of the current page index.
+        final int count=renderer.getPageCount();
+        v.pageRight=()->{ if(page<count-1){ page++; showPage(v,bar); } };
+        v.pageLeft =()->{ if(page>0){ page--; showPage(v,bar); } };
+        v.pageDown =()->{ if(page<count-1){ page++; showPage(v,bar); } };
+        v.pageUp   =()->{ if(page>0){ page--; showPage(v,bar); } };
+    }
+
+    /**
+     * An ImageView that shows a single gazette page and lets the user pinch to
+     * zoom, drag to pan while zoomed, and double-tap to zoom in / out. When the
+     * page is shown fit-to-screen (not zoomed), a horizontal or vertical fling
+     * turns the page; the four Runnable callbacks are supplied by the activity.
+     * All transforms run through a Matrix, so the rendered bitmap is simply
+     * scaled - sharp to ~2x, soft beyond that (Scope 1 by design).
+     */
+    static final class PdfPageView extends ImageView {
+        final Matrix drawMatrix = new Matrix();
+        final Matrix baseMatrix = new Matrix();
+        final float[] vals = new float[9];
+        float scale = 1f;
+        static final float MIN_SCALE = 1f, MAX_SCALE = 6f, SWIPE = 80f, DOUBLE_TAP_SCALE = 2.5f;
+        ScaleGestureDetector scaleDetector;
+        GestureDetector tapDetector;
+        int mode = 0; static final int NONE = 0, DRAG = 1;
+        float lastX, lastY, downX, downY;
+        Runnable pageLeft, pageRight, pageUp, pageDown;
+
+        PdfPageView(Context c){
+            super(c);
+            setScaleType(ScaleType.MATRIX);
+            scaleDetector = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+                @Override public boolean onScale(ScaleGestureDetector d){
+                    float target = scale * d.getScaleFactor();
+                    float clamped = Math.max(MIN_SCALE, Math.min(MAX_SCALE, target));
+                    float applied = clamped / scale;
+                    scale = clamped;
+                    drawMatrix.postScale(applied, applied, d.getFocusX(), d.getFocusY());
+                    clamp(); setImageMatrix(drawMatrix);
+                    return true;
+                }
+            });
+            tapDetector = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener(){
+                @Override public boolean onDown(MotionEvent e){ return true; }
+                @Override public boolean onDoubleTap(MotionEvent e){
+                    if (scale > 1.01f) reset();
+                    else zoomTo(DOUBLE_TAP_SCALE, e.getX(), e.getY());
+                    return true;
+                }
+            });
+        }
+
+        @Override public void setImageBitmap(Bitmap bm){
+            super.setImageBitmap(bm);
+            post(this::reset);
+        }
+
+        void reset(){
+            scale = 1f;
+            drawMatrix.set(baseMatrix);
+            Drawable d = getDrawable();
+            if (d == null || getWidth() == 0 || getHeight() == 0){ setImageMatrix(drawMatrix); return; }
+            float iw = d.getIntrinsicWidth(), ih = d.getIntrinsicHeight();
+            float vw = getWidth(), vh = getHeight();
+            float s = Math.min(vw / iw, vh / ih);
+            baseMatrix.setScale(s, s);
+            baseMatrix.postTranslate((vw - iw * s) / 2f, (vh - ih * s) / 2f);
+            drawMatrix.set(baseMatrix);
+            setImageMatrix(drawMatrix);
+        }
+
+        void zoomTo(float target, float fx, float fy){
+            float applied = target / scale;
+            scale = target;
+            drawMatrix.postScale(applied, applied, fx, fy);
+            clamp(); setImageMatrix(drawMatrix);
+        }
+
+        void clamp(){
+            Drawable d = getDrawable();
+            if (d == null) return;
+            drawMatrix.getValues(vals);
+            float cur = vals[Matrix.MSCALE_X];
+            float iw = d.getIntrinsicWidth() * cur;
+            float ih = d.getIntrinsicHeight() * cur;
+            float vw = getWidth(), vh = getHeight();
+            float tx = vals[Matrix.MTRANS_X], ty = vals[Matrix.MTRANS_Y];
+            float minTx, maxTx, minTy, maxTy;
+            if (iw <= vw){ minTx = maxTx = (vw - iw) / 2f; }
+            else { maxTx = 0f; minTx = vw - iw; }
+            if (ih <= vh){ minTy = maxTy = (vh - ih) / 2f; }
+            else { maxTy = 0f; minTy = vh - ih; }
+            vals[Matrix.MTRANS_X] = Math.max(minTx, Math.min(maxTx, tx));
+            vals[Matrix.MTRANS_Y] = Math.max(minTy, Math.min(maxTy, ty));
+            drawMatrix.setValues(vals);
+        }
+
+        @Override public boolean onTouchEvent(MotionEvent e){
+            scaleDetector.onTouchEvent(e);
+            tapDetector.onTouchEvent(e);
+            switch (e.getActionMasked()){
+                case MotionEvent.ACTION_DOWN:
+                    mode = DRAG; lastX = downX = e.getX(); lastY = downY = e.getY();
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    mode = NONE; // a pinch begins; stop treating drags as pans/flings
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (mode == DRAG && scale > 1.01f && !scaleDetector.isInProgress()){
+                        drawMatrix.postTranslate(e.getX() - lastX, e.getY() - lastY);
+                        clamp(); setImageMatrix(drawMatrix);
+                        lastX = e.getX(); lastY = e.getY();
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (mode == DRAG && scale <= 1.01f){
+                        float dx = e.getX() - downX, dy = e.getY() - downY;
+                        if (dx < -SWIPE && pageRight != null) pageRight.run();
+                        else if (dx > SWIPE && pageLeft != null) pageLeft.run();
+                        else if (dy < -SWIPE && pageDown != null) pageDown.run();
+                        else if (dy > SWIPE && pageUp != null) pageUp.run();
+                    }
+                    mode = NONE;
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    mode = NONE;
+                    break;
             }
             return true;
-        });
+        }
     }
 
     @Override protected void onActivityResult(int req,int res,Intent data){
