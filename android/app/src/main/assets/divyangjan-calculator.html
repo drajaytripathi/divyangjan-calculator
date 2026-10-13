@@ -1793,7 +1793,7 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
       ' &middot; ' + n.issuing_authority +
       ' &middot; ' + n.enabling_provision + '<br>' +
       'Supersedes: ' + n.supersedes.join('; ') + '<br>' +
-      'Version ' + E.ENGINE_VERSION + ' &middot; rounding: ' + e.rounding.mode +
+      'Rules engine v' + E.ENGINE_VERSION + ' &middot; rounding: ' + e.rounding.mode +
       ' &middot; cap: ' + e.max_percent + '%';
     $('scope-note').innerHTML = ' ' + n.scope_note;
   }
@@ -1813,8 +1813,8 @@ window.DIVYANGJAN_RULES = {"duration_rules":{"purpose":"Entry condition: the min
     function row(k, val) { return '<tr><th>' + k + '</th><td>' + val + '</td></tr>'; }
     host.innerHTML =
       '<table><tbody>' +
-      row('App version', '<strong>' + appVersion + '</strong>') +
-      row('Engine', 'v' + E.ENGINE_VERSION) +
+      row('App version (this build)', '<strong>' + appVersion + '</strong>') +
+      row('Rules engine', 'v' + E.ENGINE_VERSION + ' (calculation logic)') +
       row('Notification', n.so_number + ' dated ' + n.gazette_date) +
       row('Issuing authority', n.issuing_authority) +
       row('Enabling provision', n.enabling_provision) +
