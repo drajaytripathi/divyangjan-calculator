@@ -179,14 +179,20 @@ public class CalculatorActivity extends Activity {
         Button back=new Button(this); back.setText("Back"); back.setOnClickListener(ignored->calculator()); nav.addView(back);
         x.addView(nav);
 
-        // Slider driven by the user jumps directly; programmatic changes (from a
-        // swipe, or a jump) update the slider without re-entering this handler.
+        // While scrubbing, only update the page number text in the header bar.
+        // The actual PDF page is rendered ONLY when the user releases the thumb
+        // (onStopTrackingTouch), preventing rapid concurrent PdfRenderer page opens and OOM crashes.
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar s,int val,boolean fromUser){
-                if(fromUser){ page=val; showPage(v,bar,slider); }
+                if(fromUser){
+                    bar.setText(" Gazette  •  Page "+(val+1)+" / "+total);
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar s){}
-            @Override public void onStopTrackingTouch(SeekBar s){}
+            @Override public void onStopTrackingTouch(SeekBar s){
+                page = s.getProgress();
+                showPage(v, bar, slider);
+            }
         });
 
         setContentView(x); page=0; showPage(v,bar,slider);
